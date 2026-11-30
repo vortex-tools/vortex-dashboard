@@ -600,33 +600,10 @@ const StakeAuthority = () => {
         <Link to="/stake" className="d-block fs-9 mb-1">
           ← Stake Explorer
         </Link>
-        {/* A pool's authority: its short name as the title (the full one
-            wrapped on phones), the badge and full name in the subtitle,
-            what the role can do on hover. */}
-        <h1 className="h3">{pool ? pool.name : short(address)}</h1>
-        <p
-          className="text-body-tertiary lh-sm mb-0 mt-1"
-          title={
-            pool
-              ? `The ${AUTHORITY_NAME[role]} ${ROLE_WHAT[role]} the pool's stake accounts.`
-              : undefined
-          }
-        >
-          {pool ? (
-            <>
-              <span className="badge badge-soft badge-soft-primary me-1 align-text-bottom">
-                Stake pool
-              </span>
-              <Link to={`/pool/${encodeURIComponent(pool.name)}`}>
-                {pool.fullName ?? pool.name}
-              </Link>
-              &apos;s {AUTHORITY_NAME[role]} {short(address)}
-            </>
-          ) : (
-            <>
-              {ROLE_LABEL[role]} of stake accounts: {ROLE_WHAT[role]} them
-            </>
-          )}
+        <h1 className="h3">{short(address)}</h1>
+        <p className="text-body-tertiary lh-sm mb-0 mt-1">
+          {AUTHORITY_NAME[role].charAt(0).toUpperCase() +
+            AUTHORITY_NAME[role].slice(1)}
         </p>
       </div>
       <div className="col-12 col-md-auto align-self-end d-flex flex-column align-items-md-end gap-2">
@@ -691,6 +668,24 @@ const StakeAuthority = () => {
     <div className="mb-9">
       {header}
       <div className="d-flex flex-column gap-3">
+        {/* A stake pool's authority: which pool, on its own line (the
+            header stays the address and role at every width). */}
+        {pool && (
+          <div
+            className="d-flex align-items-center gap-2 fs-9"
+            title={`The pool's ${AUTHORITY_NAME[role]}: it ${ROLE_WHAT[role]} the pool's stake accounts.`}
+          >
+            <span className="badge badge-soft badge-soft-primary">
+              Stake pool
+            </span>
+            <Link
+              to={`/pool/${encodeURIComponent(pool.name)}`}
+              className="text-truncate"
+            >
+              {pool.fullName ?? pool.name} →
+            </Link>
+          </div>
+        )}
         <Row className="g-3">
           <Col xs={6} xl={3}>
             <StatCard
