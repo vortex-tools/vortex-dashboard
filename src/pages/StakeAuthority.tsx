@@ -1,8 +1,10 @@
+import FeatherIcon from 'components/base/FeatherIcon';
 import ReactEChartsCore from 'echarts-for-react/lib/core';
 import * as echarts from 'echarts/core';
 import { BarChart, LineChart } from 'echarts/charts';
 import { GridComponent, TooltipComponent } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
+import { CopyButton } from 'components/common/AddressLine';
 import PageSkeleton, { SKELETON } from 'components/common/PageSkeleton';
 import SectionCard from 'components/common/SectionCard';
 import StatCard from 'components/common/StatCard';
@@ -597,10 +599,17 @@ const StakeAuthority = () => {
   const header = (
     <div className="page-header row g-3 align-items-start justify-content-between">
       <div className="col-auto">
-        <Link to="/stake" className="d-block fs-9 mb-1">
-          ← Stake Explorer
+        <Link
+          to="/stake"
+          className="btn btn-sm btn-soft-secondary d-inline-flex align-items-center gap-1"
+        >
+          <FeatherIcon icon="arrow-left" size={14} />
+          Stake Explorer
         </Link>
-        <h1 className="h3">{short(address)}</h1>
+        <h1 className="h4 font-monospace d-flex align-items-center gap-2 mb-0">
+          {short(address)}
+          <CopyButton value={address} label="address" />
+        </h1>
         <p className="text-body-tertiary lh-sm mb-0 mt-1">
           {AUTHORITY_NAME[role].charAt(0).toUpperCase() +
             AUTHORITY_NAME[role].slice(1)}

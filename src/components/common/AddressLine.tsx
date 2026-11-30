@@ -2,7 +2,7 @@ import FeatherIcon from 'components/base/FeatherIcon';
 import { useEffect, useRef, useState } from 'react';
 
 // Fallback for non-secure contexts where navigator.clipboard is undefined.
-const copyToClipboard = async (text: string): Promise<boolean> => {
+export const copyToClipboard = async (text: string): Promise<boolean> => {
   if (navigator.clipboard?.writeText) {
     try {
       await navigator.clipboard.writeText(text);
@@ -143,3 +143,40 @@ const AddressLine = ({
 };
 
 export default AddressLine;
+
+/** Just the copy button: copies `value`, ticks for a moment. */
+export const CopyButton = ({
+  value,
+  label,
+  size = 14
+}: {
+  value: string;
+  /** What it copies, for screen readers ("Copy address ..."). */
+  label: string;
+  size?: number;
+}) => {
+  const [copied, setCopied] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    },
+    []
+  );
+  return (
+    <button
+      type="button"
+      onClick={async () => {
+        if (!(await copyToClipboard(value))) return;
+        setCopied(true);
+        if (timerRef.current) clearTimeout(timerRef.current);
+        timerRef.current = setTimeout(() => setCopied(false), 1500);
+      }}
+      className={`btn btn-link p-0 border-0 flex-shrink-0 ${copied ? 'text-success' : 'text-body-tertiary'}`}
+      title={copied ? 'Copied!' : 'Copy to clipboard'}
+      aria-label={`Copy ${label} ${value}`}
+    >
+      <FeatherIcon icon={copied ? 'check' : 'copy'} size={size} />
+    </button>
+  );
+};

@@ -1,3 +1,4 @@
+import FeatherIcon from 'components/base/FeatherIcon';
 import ReactEChartsCore from 'echarts-for-react/lib/core';
 import * as echarts from 'echarts/core';
 import { BarChart, LineChart } from 'echarts/charts';
@@ -7,7 +8,7 @@ import {
   TooltipComponent
 } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
-import AddressLine from 'components/common/AddressLine';
+import AddressLine, { CopyButton } from 'components/common/AddressLine';
 import PageSkeleton, { SKELETON } from 'components/common/PageSkeleton';
 import StakeLookup from 'components/stake/StakeLookup';
 import { csvSol, downloadCsv } from 'helpers/csv';
@@ -493,11 +494,16 @@ const StakeAccount = () => {
   const header = (
     <div className="page-header row g-3 align-items-start justify-content-between">
       <div className="col-auto">
-        <Link to="/stake" className="d-block fs-9 mb-1">
-          ← Stake Explorer
+        <Link
+          to="/stake"
+          className="btn btn-sm btn-soft-secondary d-inline-flex align-items-center gap-1"
+        >
+          <FeatherIcon icon="arrow-left" size={14} />
+          Stake Explorer
         </Link>
-        <h1 className="h3 d-flex align-items-center gap-2">
-          {short(address)}
+        <h1 className="h4 d-flex align-items-center gap-2 mb-0">
+          <span className="font-monospace">{short(address)}</span>
+          <CopyButton value={address} label="address" />
           {state && (
             <span
               className={`badge badge-soft fs-10 badge-soft-${state === 'Active' ? 'success' : state === 'Inactive' || state === 'Not delegated' || state === 'Closed' ? 'secondary' : 'warning'}`}
