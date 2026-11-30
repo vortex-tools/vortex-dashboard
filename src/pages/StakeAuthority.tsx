@@ -1,11 +1,7 @@
 import ReactEChartsCore from 'echarts-for-react/lib/core';
 import * as echarts from 'echarts/core';
 import { BarChart, LineChart } from 'echarts/charts';
-import {
-  DataZoomComponent,
-  GridComponent,
-  TooltipComponent
-} from 'echarts/components';
+import { GridComponent, TooltipComponent } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
 import PageSkeleton, { SKELETON } from 'components/common/PageSkeleton';
 import SectionCard from 'components/common/SectionCard';
@@ -34,7 +30,6 @@ import { z } from 'zod';
 echarts.use([
   BarChart,
   LineChart,
-  DataZoomComponent,
   GridComponent,
   TooltipComponent,
   CanvasRenderer
@@ -59,8 +54,6 @@ const ROLE_WHAT: Record<Role, string> = {
   custodian: 'can lift the lockup of'
 };
 
-/** Epochs the history chart opens on (zoom out for all). */
-const CHART_WINDOW = 100;
 /** Accounts per page of the table. */
 const LIMIT = 25;
 
@@ -169,10 +162,9 @@ const STATE: Record<string, { label: string; tone: string }> = {
 /** Its stake (line) and stake accounts (bars, right axis) every epoch. */
 const HistoryChart = ({ rows }: { rows: EpochRow[] }) => {
   const { getThemeColor } = useAppContext();
-  const start = Math.max(0, ((rows.length - CHART_WINDOW) / rows.length) * 100);
   const option = {
     animation: false,
-    grid: { left: 4, right: 8, top: 16, bottom: 36, containLabel: true },
+    grid: { left: 4, right: 8, top: 16, bottom: 4, containLabel: true },
     tooltip: {
       trigger: 'axis',
       confine: true,
@@ -219,10 +211,6 @@ const HistoryChart = ({ rows }: { rows: EpochRow[] }) => {
         axisLabel: { show: false },
         splitLine: { show: false }
       }
-    ],
-    dataZoom: [
-      { type: 'inside', start, end: 100 },
-      { type: 'slider', start, end: 100, height: 16, bottom: 4 }
     ],
     series: [
       {
@@ -747,7 +735,7 @@ const StakeAuthority = () => {
         <SectionCard
           title="Stake History"
           icon="trending-up"
-          info="Its stake accounts' stake every epoch (line: effective plus activating) and how many accounts it held the role on (bars). Zoom out with the slider for its whole history."
+          info="Its stake accounts' stake every epoch (line: effective plus activating) and how many accounts it held the role on (bars), over its whole history."
         >
           <HistoryChart rows={rows} />
         </SectionCard>

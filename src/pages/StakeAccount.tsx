@@ -2,7 +2,6 @@ import ReactEChartsCore from 'echarts-for-react/lib/core';
 import * as echarts from 'echarts/core';
 import { BarChart, LineChart } from 'echarts/charts';
 import {
-  DataZoomComponent,
   GridComponent,
   MarkLineComponent,
   TooltipComponent
@@ -31,15 +30,12 @@ import { z } from 'zod';
 echarts.use([
   BarChart,
   LineChart,
-  DataZoomComponent,
   GridComponent,
   MarkLineComponent,
   TooltipComponent,
   CanvasRenderer
 ]);
 
-/** Epochs the history chart opens on (zoom out for all). */
-const CHART_WINDOW = 100;
 /** Per-epoch table rows per page. */
 const PAGE = 25;
 
@@ -166,10 +162,9 @@ const HistoryChart = ({ rows }: { rows: EpochRow[] }) => {
   const moves = rows.filter(
     (r, i) => i > 0 && r.voteKey && rows[i - 1].voteKey !== r.voteKey
   );
-  const start = Math.max(0, ((rows.length - CHART_WINDOW) / rows.length) * 100);
   const option = {
     animation: false,
-    grid: { left: 4, right: 8, top: 16, bottom: 36, containLabel: true },
+    grid: { left: 4, right: 8, top: 16, bottom: 4, containLabel: true },
     tooltip: {
       trigger: 'axis',
       confine: true,
@@ -218,10 +213,6 @@ const HistoryChart = ({ rows }: { rows: EpochRow[] }) => {
         splitLine: { show: false }
       }
     ],
-    dataZoom: [
-      { type: 'inside', start, end: 100 },
-      { type: 'slider', start, end: 100, height: 16, bottom: 4 }
-    ],
     series: [
       {
         name: 'Rewards',
@@ -252,7 +243,10 @@ const HistoryChart = ({ rows }: { rows: EpochRow[] }) => {
         markLine: {
           silent: true,
           symbol: 'none',
+          // Named when there are a couple; more would pile up over the
+          // whole history (the tooltip names the validator either way).
           label: {
+            show: moves.length <= 2,
             formatter: (p: { name: string }) => p.name,
             fontSize: 10,
             color: getThemeColor('tertiary-color')
@@ -651,7 +645,7 @@ const StakeAccount = () => {
         <SectionCard
           title="Stake History"
           icon="trending-up"
-          info="Its effective stake per epoch (line) and rewards (bars); a dashed mark where it moved to another validator. The last 100 epochs at first: drag the slider or scroll for all."
+          info="Its effective stake per epoch (line) and rewards (bars); a dashed mark where it moved to another validator."
         >
           <HistoryChart rows={rows} />
         </SectionCard>

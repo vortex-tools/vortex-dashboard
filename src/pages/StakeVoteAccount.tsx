@@ -2,7 +2,6 @@ import ReactEChartsCore from 'echarts-for-react/lib/core';
 import * as echarts from 'echarts/core';
 import { BarChart, LineChart } from 'echarts/charts';
 import {
-  DataZoomComponent,
   GridComponent,
   MarkLineComponent,
   TooltipComponent
@@ -35,15 +34,12 @@ import { z } from 'zod';
 echarts.use([
   BarChart,
   LineChart,
-  DataZoomComponent,
   GridComponent,
   MarkLineComponent,
   TooltipComponent,
   CanvasRenderer
 ]);
 
-/** Epochs the history chart opens on (zoom out for all). */
-const CHART_WINDOW = 100;
 /** Delegations per page. */
 const LIMIT = 25;
 
@@ -226,10 +222,9 @@ const HistoryChart = ({ rows }: { rows: History['epochs'] }) => {
   const changes = rows.filter(
     (r, i) => i > 0 && r.inflationBps !== rows[i - 1].inflationBps
   );
-  const start = Math.max(0, ((rows.length - CHART_WINDOW) / rows.length) * 100);
   const option = {
     animation: false,
-    grid: { left: 4, right: 8, top: 16, bottom: 36, containLabel: true },
+    grid: { left: 4, right: 8, top: 16, bottom: 4, containLabel: true },
     tooltip: {
       trigger: 'axis',
       confine: true,
@@ -273,10 +268,6 @@ const HistoryChart = ({ rows }: { rows: History['epochs'] }) => {
         axisLabel: { show: false },
         splitLine: { show: false }
       }
-    ],
-    dataZoom: [
-      { type: 'inside', start, end: 100 },
-      { type: 'slider', start, end: 100, height: 16, bottom: 4 }
     ],
     series: [
       {
@@ -1073,7 +1064,7 @@ const StakeVoteAccount = () => {
         <SectionCard
           title="Stake History"
           icon="trending-up"
-          info="Its stake per epoch (line) and delegators (bars), with a dashed mark where its inflation commission changed. The last 100 epochs at first: drag the slider or scroll for all."
+          info="Its stake per epoch (line) and delegators (bars), with a dashed mark where its inflation commission changed."
         >
           <HistoryChart rows={rows} />
         </SectionCard>
