@@ -600,23 +600,27 @@ const StakeAuthority = () => {
         <Link to="/stake" className="d-block fs-9 mb-1">
           ← Stake Explorer
         </Link>
-        <h1 className="h3 d-flex align-items-center gap-2">
-          {pool ? (pool.fullName ?? pool.name) : short(address)}
-          {pool && (
-            <span className="badge badge-soft badge-soft-primary fs-10">
-              Stake pool
-            </span>
-          )}
-        </h1>
-        <p className="text-body-tertiary lh-sm mb-0 mt-1">
+        {/* A pool's authority: its short name as the title (the full one
+            wrapped on phones), the badge and full name in the subtitle,
+            what the role can do on hover. */}
+        <h1 className="h3">{pool ? pool.name : short(address)}</h1>
+        <p
+          className="text-body-tertiary lh-sm mb-0 mt-1"
+          title={
+            pool
+              ? `The ${AUTHORITY_NAME[role]} ${ROLE_WHAT[role]} the pool's stake accounts.`
+              : undefined
+          }
+        >
           {pool ? (
             <>
+              <span className="badge badge-soft badge-soft-primary me-1 align-text-bottom">
+                Stake pool
+              </span>
               <Link to={`/pool/${encodeURIComponent(pool.name)}`}>
-                {pool.name}
+                {pool.fullName ?? pool.name}
               </Link>
-              &apos;s {AUTHORITY_NAME[role]}{' '}
-              <span className="text-body-quaternary">{short(address)}</span>:{' '}
-              {ROLE_WHAT[role]} its stake accounts
+              &apos;s {AUTHORITY_NAME[role]} {short(address)}
             </>
           ) : (
             <>
@@ -712,7 +716,7 @@ const StakeAuthority = () => {
             <StatCard
               mono={false}
               label="Rewards"
-              value={sol(totalRewards, 2)}
+              value={sol(totalRewards, totalRewards >= 1000e9 ? 0 : 2)}
               sublabel={`over ${rows.length.toLocaleString()} epochs`}
             />
           </Col>
