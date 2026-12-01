@@ -1,4 +1,3 @@
-import FeatherIcon from 'components/base/FeatherIcon';
 import ReactEChartsCore from 'echarts-for-react/lib/core';
 import * as echarts from 'echarts/core';
 import { BarChart, LineChart } from 'echarts/charts';
@@ -10,7 +9,7 @@ import {
 import { CanvasRenderer } from 'echarts/renderers';
 import { CopyButton } from 'components/common/AddressLine';
 import PageSkeleton, { SKELETON } from 'components/common/PageSkeleton';
-import StakeLookup from 'components/stake/StakeLookup';
+import StakeHeader from 'components/stake/StakeHeader';
 import SectionCard from 'components/common/SectionCard';
 import StatCard from 'components/common/StatCard';
 import UntrackedState from 'components/common/UntrackedState';
@@ -583,7 +582,8 @@ const DelegationsCard = ({
             <option value="change">By change</option>
           </Form.Select>
         </Col>
-        <Col xs={12} md="auto">
+        {/* Six filters don't fit a phone: they scroll sideways there. */}
+        <Col xs={12} md="auto" className="overflow-auto">
           <ButtonGroup size="sm">
             {(
               [
@@ -969,30 +969,19 @@ const StakeVoteAccount = () => {
       : null;
 
   const header = (
-    <div className="page-header row g-3 align-items-start justify-content-between">
-      <div className="col-auto">
-        <Link
-          to="/stake"
-          className="btn btn-sm btn-soft-secondary d-inline-flex align-items-center gap-1"
-        >
-          <FeatherIcon icon="arrow-left" size={14} />
-          Stake Explorer
-        </Link>
-        <h1 className="h3">{name ?? short(voteKey)}</h1>
-        <p className="text-body-tertiary lh-sm mb-0 mt-1">
+    <StakeHeader
+      title={<span className="text-truncate">{name ?? short(voteKey)}</span>}
+      subtitle={
+        <>
           Vote account <span className="font-monospace">{short(voteKey)}</span>
           <span className="ms-1 align-middle">
             <CopyButton value={voteKey} label="vote account" size={12} />
           </span>
-        </p>
-      </div>
-      <div className="col-12 col-md-auto align-self-end d-flex flex-column align-items-md-end gap-2">
-        <Link to={`/validator/${voteKey}`} className="fs-9">
-          Validator page →
-        </Link>
-        <StakeLookup compact />
-      </div>
-    </div>
+          {' · '}
+          <Link to={`/validator/${voteKey}`}>Validator page →</Link>
+        </>
+      }
+    />
   );
 
   if (error === 'no route')

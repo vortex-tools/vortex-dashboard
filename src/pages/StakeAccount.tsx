@@ -1,4 +1,3 @@
-import FeatherIcon from 'components/base/FeatherIcon';
 import ReactEChartsCore from 'echarts-for-react/lib/core';
 import * as echarts from 'echarts/core';
 import { BarChart, LineChart } from 'echarts/charts';
@@ -10,7 +9,7 @@ import {
 import { CanvasRenderer } from 'echarts/renderers';
 import AddressLine, { CopyButton } from 'components/common/AddressLine';
 import PageSkeleton, { SKELETON } from 'components/common/PageSkeleton';
-import StakeLookup from 'components/stake/StakeLookup';
+import StakeHeader from 'components/stake/StakeHeader';
 import { csvSol, downloadCsv } from 'helpers/csv';
 import usePoolAuthorities from 'components/stake/usePoolAuthorities';
 import SectionCard from 'components/common/SectionCard';
@@ -492,17 +491,10 @@ const StakeAccount = () => {
         : null;
 
   const header = (
-    <div className="page-header row g-3 align-items-start justify-content-between">
-      <div className="col-auto">
-        <Link
-          to="/stake"
-          className="btn btn-sm btn-soft-secondary d-inline-flex align-items-center gap-1"
-        >
-          <FeatherIcon icon="arrow-left" size={14} />
-          Stake Explorer
-        </Link>
-        <h1 className="h4 d-flex align-items-center gap-2 mb-0">
-          <span className="font-monospace">{short(address)}</span>
+    <StakeHeader
+      title={
+        <>
+          <span className="font-monospace fs-6">{short(address)}</span>
           <CopyButton value={address} label="address" />
           {state && (
             <span
@@ -511,13 +503,10 @@ const StakeAccount = () => {
               {state}
             </span>
           )}
-        </h1>
-        <p className="text-body-tertiary lh-sm mb-0 mt-1">Stake account</p>
-      </div>
-      <div className="col-12 col-md-auto align-self-end">
-        <StakeLookup compact />
-      </div>
-    </div>
+        </>
+      }
+      subtitle="Stake account"
+    />
   );
 
   if (error)
