@@ -137,8 +137,10 @@ const StakeLookup = ({ compact = false }: { compact?: boolean }) => {
   };
 
   return (
-    <div className={compact ? 'position-relative' : undefined}>
-      <Form onSubmit={go} className="d-flex gap-2">
+    // Compact (a header's), it fills its row's height - the back button
+    // beside it is as tall.
+    <div className={compact ? 'position-relative h-100' : undefined}>
+      <Form onSubmit={go} className={`d-flex gap-2${compact ? ' h-100' : ''}`}>
         <Form.Control
           value={value}
           onChange={e => setValue(e.target.value)}
@@ -148,14 +150,13 @@ const StakeLookup = ({ compact = false }: { compact?: boolean }) => {
               : "A validator's name, or a stake account, staker, withdrawer or vote account"
           }
           aria-label="Address"
-          size={compact ? 'sm' : undefined}
+          className={compact ? 'h-100 fs-9' : undefined}
           autoFocus={!compact}
           spellCheck={false}
         />
         <Button
           type="submit"
-          size={compact ? 'sm' : undefined}
-          className="text-nowrap"
+          className={`text-nowrap${compact ? ' fs-9' : ''}`}
           disabled={busy || !value.trim()}
         >
           {busy ? 'Looking…' : 'Look up'}

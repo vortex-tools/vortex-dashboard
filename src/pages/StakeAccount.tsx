@@ -475,36 +475,10 @@ const StakeAccount = () => {
   const ended =
     lifetimes.find(l => l.lifetime === lifetime)?.endedBy ??
     (data?.summary?.state === 'left' ? 'left' : null);
-  const state = ended
-    ? ended === 'recreated'
-      ? 'Closed'
-      : 'Not delegated'
-    : data?.summary?.state === 'left'
-      ? 'Not delegated'
-      : latest
-        ? latest.deactivating
-          ? 'Deactivating'
-          : latest.activating
-            ? 'Activating'
-            : latest.effective
-              ? 'Active'
-              : 'Inactive'
-        : null;
 
   const header = (
     <StakeHeader
-      title={
-        <>
-          <KeyTitle address={address} label="stake account" />
-          {state && (
-            <span
-              className={`badge badge-soft fs-10 badge-soft-${state === 'Active' ? 'success' : state === 'Inactive' || state === 'Not delegated' || state === 'Closed' ? 'secondary' : 'warning'}`}
-            >
-              {state}
-            </span>
-          )}
-        </>
-      }
+      title={<KeyTitle address={address} label="stake account" />}
       subtitle="Stake account"
     />
   );
