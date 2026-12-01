@@ -3,12 +3,12 @@ import * as echarts from 'echarts/core';
 import { BarChart, LineChart } from 'echarts/charts';
 import { GridComponent, TooltipComponent } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
-import { CopyButton } from 'components/common/AddressLine';
 import PageSkeleton, { SKELETON } from 'components/common/PageSkeleton';
 import SectionCard from 'components/common/SectionCard';
 import StatCard from 'components/common/StatCard';
 import UntrackedState from 'components/common/UntrackedState';
 import ValidatorLink from 'components/common/ValidatorLink';
+import KeyTitle from 'components/stake/KeyTitle';
 import StakeHeader from 'components/stake/StakeHeader';
 import usePoolAuthorities from 'components/stake/usePoolAuthorities';
 import { API_ENDPOINT } from 'helpers/apiEndpoint';
@@ -599,8 +599,7 @@ const StakeAuthority = () => {
     <StakeHeader
       title={
         <>
-          <span className="font-monospace fs-6">{short(address)}</span>
-          <CopyButton value={address} label="address" />
+          <KeyTitle address={address} label="address" />
         </>
       }
       subtitle={

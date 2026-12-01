@@ -7,8 +7,9 @@ import {
   TooltipComponent
 } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
-import AddressLine, { CopyButton } from 'components/common/AddressLine';
+import AddressLine from 'components/common/AddressLine';
 import PageSkeleton, { SKELETON } from 'components/common/PageSkeleton';
+import KeyTitle from 'components/stake/KeyTitle';
 import StakeHeader from 'components/stake/StakeHeader';
 import { csvSol, downloadCsv } from 'helpers/csv';
 import usePoolAuthorities from 'components/stake/usePoolAuthorities';
@@ -494,8 +495,7 @@ const StakeAccount = () => {
     <StakeHeader
       title={
         <>
-          <span className="font-monospace fs-6">{short(address)}</span>
-          <CopyButton value={address} label="address" />
+          <KeyTitle address={address} label="stake account" />
           {state && (
             <span
               className={`badge badge-soft fs-10 badge-soft-${state === 'Active' ? 'success' : state === 'Inactive' || state === 'Not delegated' || state === 'Closed' ? 'secondary' : 'warning'}`}
