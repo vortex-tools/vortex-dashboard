@@ -37,25 +37,6 @@ const statusRank = (f: FeatureGate, cluster: string) => {
   return 3e9;
 };
 
-/** Scheduled on a cluster: activating next epoch, or in the tracker's
- *  queue. */
-const isScheduled = (f: FeatureGate, cluster: string) => {
-  const s = f.clusters[cluster];
-  return !!s && (s.status === 'queued' || s.queuePosition != null);
-};
-
-/** The Scheduled view's order, a timeline from the future down: the
- *  furthest scheduled gate first, the one activating next epoch last of
- *  them, then the active ones, most recently activated first. */
-const timelineRank = (f: FeatureGate, cluster: string) => {
-  const s = f.clusters[cluster];
-  if (!s) return 4e9;
-  if (s.status === 'queued') return 1e6;
-  if (s.queuePosition != null) return 1e6 - s.queuePosition;
-  if (s.status === 'active') return 2e6 + (1e6 - (s.epoch ?? 0));
-  return 3e9;
-};
-
 /** The Pending view's order: the served cluster's scheduled gates (next
  *  epoch, then the queue), then each other cluster's in turn (mainnet,
  *  devnet, testnet - each in its own queue order), then the rest. */
@@ -110,10 +91,10 @@ const UpNextNotes = ({ f, cluster }: { f: FeatureGate; cluster: string }) => {
 };
 
 const FILTERS = [
-  // The timeline: what's scheduled, then what activated (newest first).
-  ['scheduled', 'Scheduled'],
-  // Everything not active yet, scheduled or not.
-  ['pending', 'Pending']
+  // Everything not active yet: each cluster's queue in turn, then the rest.
+  ['pending', 'Pending'],
+  // Active here, most recently activated first.
+  ['activated', 'Activated']
 ] as const;
 type Filter = (typeof FILTERS)[number][0];
 
@@ -129,7 +110,7 @@ const NOWRAP = {
 
 const columns = (
   served: string,
-  view: 'scheduled' | 'pending'
+  view: 'pending' | 'activated'
 ): ColumnDef<FeatureGate>[] => [
   {
     id: 'name',
@@ -160,15 +141,13 @@ const columns = (
     (c): ColumnDef<FeatureGate> => ({
       id: c.key,
       header: c.label,
-      // The served cluster's column carries each view's order: the
-      // Scheduled timeline, or Pending's queues cluster by cluster.
-      // Other columns: queued first, then the queue, then newest.
+      // The served cluster's column carries Pending's order (each
+      // cluster's queue in turn); otherwise, and for Activated: queued
+      // first, then the queue, then the newest activations.
       accessorFn: f =>
-        c.key !== served
-          ? statusRank(f, c.key)
-          : view === 'scheduled'
-            ? timelineRank(f, c.key)
-            : pendingRank(f, c.key),
+        c.key === served && view === 'pending'
+          ? pendingRank(f, c.key)
+          : statusRank(f, c.key),
       cell: ({ row: { original: f } }) => (
         <StatusChip state={f.clusters[c.key]} />
       ),
@@ -211,15 +190,15 @@ const FeatureGates = () => {
     fetchUpcoming?.('');
   }, [fetchAll, fetchUpcoming]);
   const served = upcoming?.cluster ?? 'mainnet-beta';
-  const [filter, setFilter] = useState<Filter>('scheduled');
+  const [filter, setFilter] = useState<Filter>('pending');
 
   const features = useMemo(() => data?.features ?? [], [data]);
   const shown = useMemo(
     () =>
       features.filter(f => {
         const s = f.clusters[served]?.status;
-        return filter === 'scheduled'
-          ? s === 'active' || isScheduled(f, served)
+        return filter === 'activated'
+          ? s === 'active'
           : s !== 'active' && s !== 'skipped';
       }),
     [features, filter, served]
@@ -238,20 +217,16 @@ const FeatureGates = () => {
   const counts = useMemo(() => {
     let active = 0;
     let skipped = 0;
-    let scheduled = 0;
     for (const f of features) {
       const s = f.clusters[served]?.status;
       if (s === 'active') active++;
       else if (s === 'skipped') skipped++;
-      if (s !== 'active' && isScheduled(f, served)) scheduled++;
     }
     // Gates this cluster won't get aren't pending.
     return {
       all: features.length,
       active,
-      // The Scheduled button counts what's scheduled (its view lists the
-      // recent activations under them too).
-      scheduled,
+      activated: active,
       pending: features.length - active - skipped
     };
   }, [features, served]);
@@ -444,7 +419,7 @@ const FeatureGates = () => {
           <SectionCard
             title="Feature Gates"
             icon="list"
-            info="Scheduled: a timeline - the gates scheduled on this cluster, furthest out first down to the one activating next epoch, then the ones already active, most recently activated first. Pending: every gate not active here yet, scheduled or not. Each gate's state on every cluster: active from an epoch, activating at the next epoch boundary, its place in the tracker's queue, or not scheduled."
+            info="Pending: every gate not active here yet - this cluster's scheduled gates (next epoch, then its queue), then devnet's and testnet's queues in turn, then the gates scheduled nowhere. Activated: the gates active here, most recently activated first. Each gate's state on every cluster: active from an epoch, activating at the next epoch boundary, its place in the tracker's queue, or not scheduled."
           >
             <AdvanceTableProvider {...table}>
               <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
