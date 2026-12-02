@@ -56,6 +56,19 @@ const timelineRank = (f: FeatureGate, cluster: string) => {
   return 3e9;
 };
 
+/** The Pending view's order: the served cluster's scheduled gates (next
+ *  epoch, then the queue), then each other cluster's in turn (mainnet,
+ *  devnet, testnet - each in its own queue order), then the rest. */
+const pendingRank = (f: FeatureGate, served: string) => {
+  const order = [served, ...CLUSTERS.map(c => c.key).filter(k => k !== served)];
+  for (let i = 0; i < order.length; i++) {
+    const s = f.clusters[order[i]];
+    if (s?.status === 'queued') return i * 1e6;
+    if (s?.queuePosition != null) return i * 1e6 + s.queuePosition;
+  }
+  return 9e6;
+};
+
 /** Under a gate's name in Up Next: required gates not active yet (it
  *  can't take effect before them), and an announcement naming it. */
 const UpNextNotes = ({ f, cluster }: { f: FeatureGate; cluster: string }) => {
@@ -116,7 +129,7 @@ const NOWRAP = {
 
 const columns = (
   served: string,
-  timeline: boolean
+  view: 'scheduled' | 'pending'
 ): ColumnDef<FeatureGate>[] => [
   {
     id: 'name',
@@ -147,12 +160,15 @@ const columns = (
     (c): ColumnDef<FeatureGate> => ({
       id: c.key,
       header: c.label,
-      // The served cluster's column orders the Scheduled view as a
-      // timeline; otherwise queued first, then the queue, then newest.
+      // The served cluster's column carries each view's order: the
+      // Scheduled timeline, or Pending's queues cluster by cluster.
+      // Other columns: queued first, then the queue, then newest.
       accessorFn: f =>
-        timeline && c.key === served
-          ? timelineRank(f, c.key)
-          : statusRank(f, c.key),
+        c.key !== served
+          ? statusRank(f, c.key)
+          : view === 'scheduled'
+            ? timelineRank(f, c.key)
+            : pendingRank(f, c.key),
       cell: ({ row: { original: f } }) => (
         <StatusChip state={f.clusters[c.key]} />
       ),
@@ -209,10 +225,7 @@ const FeatureGates = () => {
     [features, filter, served]
   );
   const table = useAdvanceTable({
-    columns: useMemo(
-      () => columns(served, filter === 'scheduled'),
-      [served, filter]
-    ),
+    columns: useMemo(() => columns(served, filter), [served, filter]),
     data: shown,
     sortable: true,
     pagination: true,
