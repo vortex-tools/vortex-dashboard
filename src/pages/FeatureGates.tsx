@@ -167,7 +167,7 @@ const FeatureGates = () => {
     fetchUpcoming?.('');
   }, [fetchAll, fetchUpcoming]);
   const served = upcoming?.cluster ?? 'mainnet-beta';
-  const [filter, setFilter] = useState<Filter>('pending');
+  const [filter, setFilter] = useState<Filter>('all');
 
   const features = useMemo(() => data?.features ?? [], [data]);
   const shown = useMemo(
