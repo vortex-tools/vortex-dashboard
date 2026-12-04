@@ -1,10 +1,10 @@
+import SteadyTable from 'components/base/SteadyTable';
 import Pager from 'components/common/Pager';
 import UntrackedState from 'components/common/UntrackedState';
 import { recordPath } from 'components/validator/ConsensusRecordHeader';
 import { formatLamports } from 'helpers/utils';
 import { EpochEarnings, EpochParticipation } from 'providers/vortex-schemas';
 import { useEffect, useMemo, useState } from 'react';
-import { Table } from 'react-bootstrap';
 import { Link } from 'react-router';
 
 const PAGE = 10;
@@ -155,7 +155,7 @@ const InflationRewardsTable = ({
   const shown = all.slice(page * PAGE, (page + 1) * PAGE);
   return (
     <>
-      <Table responsive size="sm" className="data-table fs-9 mb-0">
+      <SteadyTable responsive size="sm" className="data-table fs-9 mb-0">
         <thead className="text-nowrap">
           <tr>
             <th>Epoch</th>
@@ -259,7 +259,7 @@ const InflationRewardsTable = ({
             </tr>
           ))}
         </tbody>
-      </Table>
+      </SteadyTable>
       {pages > 1 && (
         <Pager
           page={page}

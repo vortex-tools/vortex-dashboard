@@ -1,3 +1,4 @@
+import SteadyTable from 'components/base/SteadyTable';
 import Pager from 'components/common/Pager';
 import { CardSkeleton } from 'components/common/PageSkeleton';
 import SectionCard from 'components/common/SectionCard';
@@ -7,7 +8,7 @@ import { geoAsOf, placeOf, useValidatorGeoAt } from 'hooks/useValidatorGeo';
 import { VortexDataContext } from 'providers/VortexDataProvider';
 import { ProductionOmissions } from 'providers/vortex-schemas';
 import { useContext, useEffect, useMemo, useState } from 'react';
-import { ButtonGroup, Table, ToggleButton } from 'react-bootstrap';
+import { ButtonGroup, ToggleButton } from 'react-bootstrap';
 import { Link } from 'react-router';
 
 const PAGE = 10;
@@ -243,7 +244,7 @@ const ProducerOmissionsCard = ({
                 <span className="text-body-tertiary"> · so far</span>
               )}
             </p>
-            <Table responsive size="sm" className="data-table fs-9 mb-2">
+            <SteadyTable responsive size="sm" className="data-table fs-9 mb-2">
               <thead>
                 <tr>
                   {sortHead('voter', 'Voter', 'Its name', '')}
@@ -374,7 +375,7 @@ const ProducerOmissionsCard = ({
                   </tr>
                 ))}
               </tbody>
-            </Table>
+            </SteadyTable>
             {pages > 1 && (
               <Pager
                 page={page}

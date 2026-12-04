@@ -1,3 +1,4 @@
+import SteadyTable from 'components/base/SteadyTable';
 import ReactEChartsCore from 'echarts-for-react/lib/core';
 import * as echarts from 'echarts/core';
 import { BarChart, LineChart } from 'echarts/charts';
@@ -790,7 +791,7 @@ const StakeAccount = () => {
             </div>
           }
         >
-          <Table responsive size="sm" className="data-table fs-9 mb-0">
+          <SteadyTable responsive size="sm" className="data-table fs-9 mb-0">
             <thead>
               <tr className="text-nowrap">
                 <th>Epoch</th>
@@ -841,7 +842,7 @@ const StakeAccount = () => {
                   );
                 })}
             </tbody>
-          </Table>
+          </SteadyTable>
         </SectionCard>
       </div>
     </div>

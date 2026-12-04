@@ -1,3 +1,4 @@
+import SteadyTable from 'components/base/SteadyTable';
 import ProducerWindowsTable from 'components/validator/ProducerWindowsTable';
 import SlotNumber from 'components/common/SlotNumber';
 
@@ -620,7 +621,7 @@ const ValidatorNetwork = () => {
                   </p>
                 ) : (
                   <>
-                    <Table
+                    <SteadyTable
                       responsive
                       size="sm"
                       className="data-table compact-rows fs-9 mt-2 mb-0"
@@ -753,7 +754,7 @@ const ValidatorNetwork = () => {
                           );
                         })}
                       </tbody>
-                    </Table>
+                    </SteadyTable>
                     <div className="d-flex flex-wrap gap-3 fs-10 text-body-tertiary mt-2">
                       <span>
                         <span

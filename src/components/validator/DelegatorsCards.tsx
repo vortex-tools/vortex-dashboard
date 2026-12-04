@@ -1,3 +1,4 @@
+import SteadyTable from 'components/base/SteadyTable';
 import { noPointer } from 'helpers/echart-utils';
 import { directedDetail, directedTotal } from 'components/pools/directed';
 import FeatherIcon from 'components/base/FeatherIcon';
@@ -14,7 +15,7 @@ import { useAppContext } from 'providers/AppProvider';
 import { VortexDataContext } from 'providers/VortexDataProvider';
 import { ValidatorDelegators } from 'providers/vortex-schemas';
 import { useContext, useEffect, useState } from 'react';
-import { ButtonGroup, Table, ToggleButton } from 'react-bootstrap';
+import { ButtonGroup, ToggleButton } from 'react-bootstrap';
 
 echarts.use([BarChart, GridComponent, TooltipComponent, CanvasRenderer]);
 
@@ -185,7 +186,7 @@ const NextEpochChanges = ({
   const dash = <span className="text-body-quaternary">—</span>;
   return (
     <>
-      <Table responsive size="sm" className="data-table fs-9 mb-0">
+      <SteadyTable responsive size="sm" className="data-table fs-9 mb-0">
         <thead>
           <tr>
             <th className="text-end" style={{ width: '2.5rem' }}>
@@ -243,7 +244,7 @@ const NextEpochChanges = ({
             </tr>
           ))}
         </tbody>
-      </Table>
+      </SteadyTable>
       {pages > 1 && (
         <Pager
           page={page}
@@ -284,7 +285,7 @@ const TopStakers = ({
   const shown = top.slice(page * PAGE, (page + 1) * PAGE);
   return (
     <>
-      <Table responsive size="sm" className="data-table fs-9 mb-0">
+      <SteadyTable responsive size="sm" className="data-table fs-9 mb-0">
         <thead>
           <tr>
             <th className="text-end" style={{ width: '2.5rem' }}>
@@ -352,7 +353,7 @@ const TopStakers = ({
             </tr>
           ))}
         </tbody>
-      </Table>
+      </SteadyTable>
       {pages > 1 && (
         <Pager
           page={page}

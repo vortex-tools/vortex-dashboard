@@ -1,3 +1,4 @@
+import SteadyTable from 'components/base/SteadyTable';
 import SectionCard from 'components/common/SectionCard';
 import { slotText } from 'helpers/slot';
 import SlotNumber from 'components/common/SlotNumber';
@@ -19,7 +20,7 @@ import {
   useState,
   ReactNode
 } from 'react';
-import { Form, Table } from 'react-bootstrap';
+import { Form } from 'react-bootstrap';
 import { Link } from 'react-router';
 import useLiveWindows, { when } from 'hooks/useLiveWindows';
 import { placeOf, useValidatorGeoAt } from 'hooks/useValidatorGeo';
@@ -566,7 +567,7 @@ const ProducerWindowsTable = ({
           {nextSlot != null && `, next at slot ${slotText(nextSlot)}`}
         </p>
       )}
-      <Table
+      <SteadyTable
         responsive
         size="sm"
         className="data-table fs-9 mb-2"
@@ -742,7 +743,7 @@ const ProducerWindowsTable = ({
             </tr>
           )}
         </tbody>
-      </Table>
+      </SteadyTable>
       {pages > 1 && (
         <Pager
           page={pageIndex}

@@ -1,8 +1,8 @@
+import SteadyTable from 'components/base/SteadyTable';
 import Pager from 'components/common/Pager';
 import ValidatorLink from 'components/common/ValidatorLink';
 import { MissCauses, ParticipationMisses } from 'providers/vortex-schemas';
 import { useEffect, useState } from 'react';
-import { Table } from 'react-bootstrap';
 import { neverReaches } from './Unreachable';
 
 type Producer = ParticipationMisses['producers'][number];
@@ -91,7 +91,7 @@ const ProducerMissesTable = ({
           No missed votes outside offline runs.
         </p>
       ) : (
-        <Table responsive size="sm" className="data-table fs-9 mb-2">
+        <SteadyTable responsive size="sm" className="data-table fs-9 mb-2">
           <thead>
             <tr>
               <th title="The leader of slot + 8, whose block (the reward block) carries and rewards the votes">
@@ -191,7 +191,7 @@ const ProducerMissesTable = ({
               </tr>
             ))}
           </tbody>
-        </Table>
+        </SteadyTable>
       )}
       {pages > 1 && (
         <Pager

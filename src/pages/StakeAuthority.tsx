@@ -1,3 +1,4 @@
+import SteadyTable from 'components/base/SteadyTable';
 import ReactEChartsCore from 'echarts-for-react/lib/core';
 import * as echarts from 'echarts/core';
 import { BarChart, LineChart } from 'echarts/charts';
@@ -423,7 +424,7 @@ const AccountsCard = ({
         </p>
       ) : (
         <>
-          <Table responsive size="sm" className="data-table fs-9 mb-0">
+          <SteadyTable responsive size="sm" className="data-table fs-9 mb-0">
             <thead>
               <tr className="text-nowrap">
                 <th>Stake Account</th>
@@ -476,7 +477,7 @@ const AccountsCard = ({
                 );
               })}
             </tbody>
-          </Table>
+          </SteadyTable>
           <div className="d-flex align-items-center justify-content-between mt-2 fs-9 text-body-tertiary">
             <span>
               {total != null

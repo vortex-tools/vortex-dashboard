@@ -1,3 +1,4 @@
+import SteadyTable from 'components/base/SteadyTable';
 import FeatherIcon from 'components/base/FeatherIcon';
 import { slotText } from 'helpers/slot';
 import CanonicalValidatorLink from 'components/common/ValidatorLink';
@@ -858,7 +859,10 @@ const GovernanceProposal = () => {
                 </span>
               </p>
               {data.largeOverrides.length > 0 && (
-                <Table size="sm" className="data-table compact-rows fs-9 mb-0">
+                <SteadyTable
+                  size="sm"
+                  className="data-table compact-rows fs-9 mb-0"
+                >
                   <thead>
                     <tr>
                       <th title="Stakers voting 10,000 SOL or more of their own stake, with any choice - including their validators' own">
@@ -916,7 +920,7 @@ const GovernanceProposal = () => {
                         </tr>
                       ))}
                   </tbody>
-                </Table>
+                </SteadyTable>
               )}
               {data.largeOverrides.length > OV_PAGE && (
                 <Pager

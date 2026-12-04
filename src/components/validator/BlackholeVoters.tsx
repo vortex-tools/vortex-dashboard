@@ -1,10 +1,10 @@
+import SteadyTable from 'components/base/SteadyTable';
 import SectionCard from 'components/common/SectionCard';
 import Pager from 'components/common/Pager';
 import { recordPath } from 'components/validator/ConsensusRecordHeader';
 import { formatLamports } from 'helpers/utils';
 import { VortexDataContext } from 'providers/VortexDataProvider';
 import { useContext, useEffect, useMemo, useState } from 'react';
-import { Table } from 'react-bootstrap';
 import { Link } from 'react-router';
 
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-6)}`;
@@ -68,7 +68,7 @@ const BlackholeVoters = ({
               path between the two - peering, firewall, region.
             </span>
           </p>
-          <Table responsive size="sm" className="data-table fs-9 mb-2">
+          <SteadyTable responsive size="sm" className="data-table fs-9 mb-2">
             <thead>
               <tr>
                 <th>Voter</th>
@@ -109,7 +109,7 @@ const BlackholeVoters = ({
                 </tr>
               ))}
             </tbody>
-          </Table>
+          </SteadyTable>
           {pages > 1 && (
             <Pager
               page={page}
