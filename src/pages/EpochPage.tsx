@@ -1,3 +1,4 @@
+import { staleStyle } from 'hooks/useLastLoaded';
 import FeatherIcon from 'components/base/FeatherIcon';
 import { CHANGE_KIND } from 'components/changes/changes';
 import PageSkeleton, { SKELETON } from 'components/common/PageSkeleton';
@@ -388,12 +389,17 @@ const EpochPage = () => {
   const directory = context?.validatorDirectoryState.byVoteAddress;
   const fetchFeatures = context?.featuresState.fetchData;
   const features = context?.featuresState.data.get(FEATURES_KEY);
-  const [stakes, setStakes] = useState<Stakes | null | undefined>(undefined);
-  const [events, setEvents] = useState<Array<{ kind: string }> | null>(null);
-  // undefined while loading; null: the API has no /epoch (yet) or not
-  // this epoch.
-  const [row, setRow] = useState<EpochRow | null | undefined>(undefined);
-  const [error, setError] = useState<string | null>(null);
+  // An epoch's three sources, swapped in together once all have
+  // answered: the page on screen stays (dimmed) while the next epoch
+  // loads, rather than dropping to a skeleton. stakes / row null: not
+  // recorded (or no /epoch on this API).
+  const [loaded, setLoaded] = useState<{
+    epoch: number;
+    stakes: Stakes | null;
+    row: EpochRow | null;
+    events: Array<{ kind: string }>;
+    error: string | null;
+  } | null>(null);
 
   useEffect(() => {
     fetchFeatures?.(FEATURES_KEY);
@@ -401,26 +407,30 @@ const EpochPage = () => {
   useEffect(() => {
     if (epoch == null) return;
     let alive = true;
-    setStakes(undefined);
-    setEvents(null);
-    setRow(undefined);
-    setError(null);
-    getJson(`/epoch?epoch=${epoch}`, epochRowSchema).then(
-      r => alive && setRow(r),
-      () => alive && setRow(null)
-    );
-    getJson(`/epochs/stakes?epoch=${epoch}`, stakesSchema).then(
-      s => alive && setStakes(s),
-      e => alive && setError(String(e))
-    );
-    getJson(`/cluster/activity?epoch=${epoch}`, activitySchema).then(
-      a => alive && setEvents(a?.events ?? []),
-      () => alive && setEvents([])
-    );
+    Promise.allSettled([
+      getJson(`/epoch?epoch=${epoch}`, epochRowSchema),
+      getJson(`/epochs/stakes?epoch=${epoch}`, stakesSchema),
+      getJson(`/cluster/activity?epoch=${epoch}`, activitySchema)
+    ]).then(([r, st, a]) => {
+      if (!alive) return;
+      setLoaded({
+        epoch,
+        row: r.status === 'fulfilled' ? r.value : null,
+        stakes: st.status === 'fulfilled' ? st.value : null,
+        events: a.status === 'fulfilled' ? (a.value?.events ?? []) : [],
+        error: st.status === 'rejected' ? String(st.reason) : null
+      });
+    });
     return () => {
       alive = false;
     };
   }, [epoch]);
+
+  const stale = loaded != null && loaded.epoch !== epoch;
+  const stakes = loaded?.stakes;
+  const row = loaded?.row;
+  const events = loaded ? loaded.events : null;
+  const error = loaded?.error ?? null;
 
   const ranked = useMemo(
     () =>
@@ -518,7 +528,7 @@ const EpochPage = () => {
         </UntrackedState>
       </div>
     );
-  if (stakes === undefined || row === undefined)
+  if (!loaded)
     return (
       <div className="mb-9">
         {header}
@@ -544,7 +554,7 @@ const EpochPage = () => {
   return (
     <div className="mb-9">
       {header}
-      <div className="d-flex flex-column gap-3">
+      <div className="d-flex flex-column gap-3" style={staleStyle(stale)}>
         <Row className="g-3">
           <Col xs={6} xl={3}>
             <StatCard
