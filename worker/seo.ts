@@ -554,7 +554,7 @@ const sitemap = async (env: SeoEnv, origin: string, part: string) => {
     const current = await currentEpoch(env);
     if (current == null) return null;
     return urlset(origin, [
-      '/epoch',
+      '/epochs',
       ...Array.from({ length: current + 1 }, (_, i) => `/epoch/${current - i}`)
     ]);
   }

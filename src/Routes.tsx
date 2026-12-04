@@ -263,7 +263,11 @@ const routes: RouteObject[] = [
                 ? [
                     { path: '/block-builders', element: <BlockBuilders /> },
                     { path: '/replay', element: <BoundaryReplay /> },
-                    { path: '/epoch', element: <Epochs /> },
+                    { path: '/epochs', element: <Epochs /> },
+                    {
+                      path: '/epoch',
+                      element: <Navigate to="/epochs" replace />
+                    },
                     { path: '/epoch/:epoch', element: <EpochPage /> },
                     { path: '/stake', element: <StakeExplorer /> },
                     {

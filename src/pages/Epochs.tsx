@@ -43,7 +43,14 @@ const Figures = ({
       </td>
       <td className="text-end text-nowrap">{sol(r ? blockIncome(r) : null)}</td>
       {circulating && (
-        <td className="text-end text-nowrap">{sol(r?.circulatingSupply)}</td>
+        <>
+          <td className="text-end text-nowrap">{sol(r?.circulatingSupply)}</td>
+          <td className="text-end">
+            {r?.circulatingSupply != null && r.capitalization
+              ? `${((r.circulatingSupply / r.capitalization) * 100).toFixed(1)}%`
+              : '—'}
+          </td>
+        </>
       )}
     </>
   );
@@ -116,7 +123,7 @@ const Epochs = () => {
   const page = Math.floor((current + 1 - before) / PAGE);
   const pages = Math.ceil((current + 1) / PAGE);
   const href = (p: number) =>
-    p <= 0 ? '/epoch' : `/epoch?before=${current + 1 - p * PAGE}`;
+    p <= 0 ? '/epochs' : `/epochs?before=${current + 1 - p * PAGE}`;
 
   return (
     <div className="mb-9">
@@ -135,7 +142,12 @@ const Epochs = () => {
                   <th className="text-end">Blocks</th>
                   <th className="text-end">Skip Rate</th>
                   <th className="text-end">Fees and Tips</th>
-                  {circulating && <th className="text-end">Circulating</th>}
+                  {circulating && (
+                    <>
+                      <th className="text-end">Circulating</th>
+                      <th className="text-end">Circulating %</th>
+                    </>
+                  )}
                 </>
               )}
               <th />

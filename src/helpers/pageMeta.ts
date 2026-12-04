@@ -19,7 +19,7 @@ export const isTestnet = (env: Site) => env.CLUSTER === 'testnet';
 /** Where the /epoch pages are live (staging only until Justin makes them
  *  public): their routes, tags and sitemap. */
 export const epochPages = (env: Site) => env.SITE === 'staging';
-/** Epochs per /epoch index page (src/pages/Epochs.tsx pages by the same). */
+/** Epochs per /epochs index page (src/pages/Epochs.tsx pages by the same). */
 export const EPOCHS_PAGE = 50;
 export const brand = (env: Site) =>
   env.SITE === 'staging'
@@ -229,6 +229,8 @@ export const MOVED: Array<[RegExp, (m: RegExpMatchArray) => string]> = [
   ],
   [/^\/cluster\/income\/?$/, () => '/leaderboards/fees'],
   [/^\/live\/?$/, () => '/status'],
+  // The epochs index (single epochs stay /epoch/<n>).
+  [/^\/epoch\/?$/, () => '/epochs'],
   [/^\/cluster-health\/?$/, () => '/client-versions'],
   // The migration is over: its pages go to the live Alpenglow page (the
   // share page with a validator: that validator, in worker/seo.ts).
@@ -757,7 +759,7 @@ export const factsNeeded = (
 } => {
   const e = pathname.match(/^\/epoch\/(0|[1-9]\d*)\/?$/);
   if (e) return { currentEpoch: true, epoch: Number(e[1]) };
-  if (/^\/epoch\/?$/.test(pathname)) return { currentEpoch: true };
+  if (/^\/epochs\/?$/.test(pathname)) return { currentEpoch: true };
   let m = pathname.match(/^\/validator\/([^/]+)/);
   if (m && BASE58.test(m[1])) return { validator: m[1] };
   m = pathname.match(/^\/feature\/([^/]+)\/?$/);
@@ -843,7 +845,7 @@ export const pageMeta = (
   }
   // Epochs: an index and one page per epoch, indexed (a past epoch's page
   // is fixed and citable). Live where epochPages says so.
-  if (path === '/epoch') {
+  if (path === '/epochs') {
     if (!epochPages(env)) return MISSING;
     const b = new URLSearchParams(search).get('before');
     const before = b && /^[1-9]\d*$/.test(b) ? Number(b) : null;
@@ -917,7 +919,7 @@ export const pageMeta = (
       canonical: path,
       crumbs: [
         HOME,
-        { name: 'Epochs', path: '/epoch' },
+        { name: 'Epochs', path: '/epochs' },
         { name: `Epoch ${n}`, path }
       ],
       archive: false,
@@ -931,7 +933,7 @@ export const pageMeta = (
             ...(current != null && n < current
               ? [{ name: `Epoch ${n + 1}`, path: `/epoch/${n + 1}` }]
               : []),
-            { name: 'All epochs', path: '/epoch' }
+            { name: 'All epochs', path: '/epochs' }
           ]
         }
       ]

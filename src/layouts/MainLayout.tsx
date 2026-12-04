@@ -49,7 +49,7 @@ const PAGE: Array<[RegExp, SkeletonRow[], number?]> = [
   [/^\/decentralization/, SKELETON.decentralization],
   [/^\/block-builders/, SKELETON.blockBuilders],
   [/^\/replay\/?$/, SKELETON.boundaryReplay],
-  [/^\/epoch\/?$/, SKELETON.epochs],
+  [/^\/epochs\/?$/, SKELETON.epochs],
   [/^\/epoch\/\d+/, SKELETON.epochPage],
   [/^\/stake\/account\//, SKELETON.stakeAccount],
   [/^\/stake\/authority\//, SKELETON.stakeAuthority],

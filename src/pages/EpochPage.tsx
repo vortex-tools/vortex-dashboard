@@ -355,7 +355,7 @@ const EpochNav = ({ epoch, current }: { epoch: number; current: number }) => (
         <FeatherIcon icon="chevron-left" size={14} /> {epoch - 1}
       </Link>
     ) : null}
-    <Link to="/epoch" className="btn btn-sm btn-soft-secondary">
+    <Link to="/epochs" className="btn btn-sm btn-soft-secondary">
       All epochs
     </Link>
     {epoch < current ? (
