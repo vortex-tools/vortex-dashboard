@@ -75,19 +75,43 @@ const Epochs = () => {
         ? Math.min(Number(asked), current + 1)
         : current + 1;
 
-  // The page's rows from /epochs, by epoch (null: not served).
-  const [rows, setRows] = useState<Map<number, EpochRow> | null>(null);
+  // The page shown and its rows from /epochs. The last page stays on
+  // screen (dimmed) while the next loads, then the table switches at
+  // once - no blank table, no columns coming and going.
+  const [shown, setShown] = useState<{
+    before: number;
+    rows: Map<number, EpochRow>;
+  } | null>(null);
+  const [loading, setLoading] = useState(false);
+  // What the API serves, decided once and kept for the visit: the figure
+  // columns, and circulating supply's (the field present, null for an
+  // epoch not loaded yet).
+  const [served, setServed] = useState({
+    figures: false,
+    circulating: false
+  });
   useEffect(() => {
     if (before == null) return;
     let alive = true;
-    setRows(null);
+    setLoading(true);
     fetch(`${API_ENDPOINT}/epochs?limit=${PAGE}&before=${before}`)
       .then(r => (r.ok ? r.json() : Promise.reject(r.status)))
       .then(j => epochsSchema.parse(j))
       .then(
-        d => alive && setRows(new Map(d.epochs.map(r => [r.epoch, r]))),
-        () => alive && setRows(new Map())
-      );
+        d => {
+          if (!alive) return;
+          const rows = new Map(d.epochs.map(r => [r.epoch, r]));
+          setShown({ before, rows });
+          setServed(s => ({
+            figures: s.figures || rows.size > 0,
+            circulating:
+              s.circulating ||
+              d.epochs.some(r => r.circulatingSupply !== undefined)
+          }));
+        },
+        () => alive && setShown({ before, rows: new Map() })
+      )
+      .finally(() => alive && setLoading(false));
     return () => {
       alive = false;
     };
@@ -103,7 +127,7 @@ const Epochs = () => {
       </div>
     </div>
   );
-  if (current == null || before == null)
+  if (current == null || before == null || (!shown && loading))
     return (
       <div className="mb-9">
         {header}
@@ -111,18 +135,16 @@ const Epochs = () => {
       </div>
     );
 
-  const figures = !!rows?.size;
-  // Circulating supply's columns, wherever the API serves the field
-  // (null for an epoch not loaded yet - shown as "—"; absent on an API
-  // without it).
-  const circulating = [...(rows?.values() ?? [])].some(
-    r => r.circulatingSupply !== undefined
-  );
+  const { figures, circulating } = served;
+  // The rows on screen: the page last loaded (the next one swaps in when
+  // its data arrives).
+  const at = shown?.before ?? before;
+  const rows = shown?.rows ?? null;
   const epochs = Array.from(
-    { length: Math.min(PAGE, before) },
-    (_, i) => before - 1 - i
+    { length: Math.min(PAGE, at) },
+    (_, i) => at - 1 - i
   );
-  const page = Math.floor((current + 1 - before) / PAGE);
+  const page = Math.floor((current + 1 - at) / PAGE);
   const pages = Math.ceil((current + 1) / PAGE);
   const href = (p: number) =>
     p <= 0 ? '/epochs' : `/epochs?before=${current + 1 - p * PAGE}`;
@@ -131,7 +153,40 @@ const Epochs = () => {
     <div className="mb-9">
       {header}
       <SectionCard title="All Epochs" icon="calendar">
-        <Table responsive size="sm" className="data-table fs-9 mb-0">
+        <Table
+          responsive
+          size="sm"
+          className="data-table fs-9 mb-0"
+          // Fixed column widths: every page lays out the same, whatever
+          // its figures (a Tower page's numbers vs an Alpenglow page's).
+          style={{
+            tableLayout: 'fixed',
+            minWidth: figures ? (circulating ? 1000 : 820) : undefined,
+            opacity: loading ? 0.55 : 1,
+            transition: 'opacity 0.15s'
+          }}
+        >
+          <colgroup>
+            <col style={{ width: '7.5rem' }} />
+            <col style={{ width: '7rem' }} />
+            <col style={{ width: '6.5rem' }} />
+            {figures && (
+              <>
+                <col style={{ width: '9rem' }} />
+                <col style={{ width: '5.5rem' }} />
+                <col style={{ width: '6rem' }} />
+                <col style={{ width: '5.5rem' }} />
+                <col style={{ width: '7rem' }} />
+                {circulating && (
+                  <>
+                    <col style={{ width: '9rem' }} />
+                    <col style={{ width: '6.5rem' }} />
+                  </>
+                )}
+              </>
+            )}
+            <col style={{ width: '7rem' }} />
+          </colgroup>
           <thead>
             <tr className="text-nowrap">
               <th>Epoch</th>
