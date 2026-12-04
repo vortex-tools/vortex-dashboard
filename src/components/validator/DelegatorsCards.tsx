@@ -279,8 +279,10 @@ const TopStakers = ({
   top: ValidatorDelegators['top'];
 }) => {
   const [page, setPage] = useState(0);
-  // The epoch in progress: what each staker has changing next epoch.
-  const live = d.source === 'live' && top.some(t => t.activating != null);
+  // The epoch in progress: what each staker has changing next epoch -
+  // from all its stakers, so the Pools-only filter doesn't drop the
+  // column.
+  const live = d.source === 'live' && d.top.some(t => t.activating != null);
   const pages = Math.ceil(top.length / PAGE);
   const shown = top.slice(page * PAGE, (page + 1) * PAGE);
   return (

@@ -126,33 +126,33 @@ export const createEpochVoteStatsTableColumns = (
     }
   ];
 
-  if (clusterData.length > 0) {
-    metricColumns.push({
-      accessorFn: row => {
-        let idealCredits = clusterData.find(
-          value => value.epoch === row.epoch
-        )?.earnedCredits;
-        if (idealCredits === undefined) {
-          return 'NA';
-        } else {
-          return idealCredits - row.earnedCredits;
-        }
-      },
-      header: 'Deductions',
-      cell: ({ getValue }) => {
-        const v = getValue<number | string>();
-        if (typeof v !== 'number') return v;
-        return v === 0 ? (
-          <span className="opacity-50">{v}</span>
-        ) : (
-          v.toLocaleString()
-        );
-      },
-      meta: {
-        cellProps: { className: 'text-body' }
+  // Always there ("NA" until the cluster's series loads): it used to pop
+  // in after the validator's rows.
+  metricColumns.push({
+    accessorFn: row => {
+      let idealCredits = clusterData.find(
+        value => value.epoch === row.epoch
+      )?.earnedCredits;
+      if (idealCredits === undefined) {
+        return 'NA';
+      } else {
+        return idealCredits - row.earnedCredits;
       }
-    });
-  }
+    },
+    header: 'Deductions',
+    cell: ({ getValue }) => {
+      const v = getValue<number | string>();
+      if (typeof v !== 'number') return v;
+      return v === 0 ? (
+        <span className="opacity-50">{v}</span>
+      ) : (
+        v.toLocaleString()
+      );
+    },
+    meta: {
+      cellProps: { className: 'text-body' }
+    }
+  });
 
   metricColumns.push({
     accessorKey: 'totalExcessLatency',
