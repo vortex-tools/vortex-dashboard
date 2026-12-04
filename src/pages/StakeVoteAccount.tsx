@@ -9,6 +9,7 @@ import {
 } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
 import { CopyButton } from 'components/common/AddressLine';
+import useLastLoaded, { staleStyle } from 'hooks/useLastLoaded';
 import PageSkeleton, { SKELETON } from 'components/common/PageSkeleton';
 import StakeHeader from 'components/stake/StakeHeader';
 import SectionCard from 'components/common/SectionCard';
@@ -476,9 +477,20 @@ const DelegationsCard = ({
   // Every filter's pages for the picked epoch and sort: all of them
   // fetched together, so switching filter needs no request (only More,
   // or a new epoch or sort, asks).
-  const [byFilter, setByFilter] = useState<
-    Partial<Record<Filter, Delegations[]>>
+  // Each view's (epoch and sort) filters' pages, kept per view: a new
+  // epoch or sort loads beside the old one, which stays on screen
+  // (dimmed) until the new view's rows arrive - no emptied table.
+  const viewKey = `${voteKey}|${epoch}|${sort}`;
+  const [views, setViews] = useState<
+    Record<string, Partial<Record<Filter, Delegations[]>>>
   >({});
+  const byFilter = views[viewKey] ?? {};
+  const setByFilter = (
+    f: (
+      b: Partial<Record<Filter, Delegations[]>>
+    ) => Partial<Record<Filter, Delegations[]>>,
+    key = viewKey
+  ) => setViews(v => ({ ...v, [key]: f(v[key] ?? {}) }));
   // Filters whose first page failed (one the API doesn't take yet).
   const [failed, setFailed] = useState<Set<Filter>>(new Set());
   const [error, setError] = useState<string | null>(null);
@@ -499,12 +511,12 @@ const DelegationsCard = ({
   };
   useEffect(() => {
     let alive = true;
-    setByFilter({});
+    const key = viewKey;
     setFailed(new Set());
     setError(null);
     for (const f of FILTERS)
       load(f, null).then(
-        p => alive && setByFilter(b => ({ ...b, [f]: [p] })),
+        p => alive && setByFilter(b => ({ ...b, [f]: [p] }), key),
         e => {
           if (!alive) return;
           // The whole card fails with All; another filter just says so.
@@ -517,7 +529,11 @@ const DelegationsCard = ({
     };
     // (load reads these.)
   }, [voteKey, epoch, sort]);
-  const pages = byFilter[filter] ?? [];
+  // The view on screen: this one's rows, else (while they load) the last
+  // shown - for the same vote account only.
+  const kept = useLastLoaded(byFilter[filter], voteKey);
+  const pages = kept.value ?? [];
+  const stale = kept.stale;
   const more = () => {
     const cursor = pages[pages.length - 1]?.nextCursor ?? null;
     if (!cursor) return;
@@ -534,7 +550,7 @@ const DelegationsCard = ({
   const totals = (byFilter.all ?? pages)[0]?.changeTotals ?? null;
   const next = pages[pages.length - 1]?.nextCursor ?? null;
   const total = pages[0]?.total ?? null;
-  const waiting = !byFilter[filter] && !failed.has(filter);
+  const waiting = !kept.value && !failed.has(filter);
   // Stake pools' authorities, to name them (a pool's own stake accounts:
   // its validator and transient accounts, reused epoch after epoch).
   const context = useContext(VortexDataContext);
@@ -638,204 +654,222 @@ const DelegationsCard = ({
               </span>
             </div>
           )}
-          {failed.has(filter) ? (
-            <p className="fs-9 text-body-tertiary mb-0">
-              This filter isn&apos;t available from the API yet.
-            </p>
-          ) : filter === 'gone' ? (
-            <SteadyTable responsive size="sm" className="data-table fs-9 mb-0">
-              <thead>
-                <tr className="text-nowrap">
-                  <th>Stake Account</th>
-                  <th className="text-end">Stake It Had</th>
-                  <th>Where It Went</th>
-                </tr>
-              </thead>
-              <tbody>
-                {gone.map(g => (
-                  <tr key={`${g.stakeAccount}${g.recreated ? '-closed' : ''}`}>
-                    <td className="text-nowrap">
-                      <Link to={`/stake/account/${g.stakeAccount}`}>
-                        {short(g.stakeAccount)}
-                      </Link>
-                      {g.recreated && (
-                        <span
-                          className="badge badge-soft badge-soft-secondary ms-2"
-                          title="Closed this epoch; a new account opened at the same address (Recreated in the main list)."
-                        >
-                          Closed
-                        </span>
-                      )}
-                    </td>
-                    <td className="text-end text-nowrap">
-                      {sol(g.delegatedStake ?? g.effective, 2)}
-                    </td>
-                    <td className="text-truncate" style={{ maxWidth: '18rem' }}>
-                      <WentTo g={g} through={epochs[0]} />
-                    </td>
+          <div style={staleStyle(stale)}>
+            {failed.has(filter) ? (
+              <p className="fs-9 text-body-tertiary mb-0">
+                This filter isn&apos;t available from the API yet.
+              </p>
+            ) : filter === 'gone' ? (
+              <SteadyTable
+                responsive
+                size="sm"
+                className="data-table fs-9 mb-0"
+              >
+                <thead>
+                  <tr className="text-nowrap">
+                    <th>Stake Account</th>
+                    <th className="text-end">Stake It Had</th>
+                    <th>Where It Went</th>
                   </tr>
-                ))}
-              </tbody>
-            </SteadyTable>
-          ) : (
-            <SteadyTable responsive size="sm" className="data-table fs-9 mb-0">
-              <thead>
-                <tr className="text-nowrap">
-                  <th>Stake Account</th>
-                  <th className="text-end">Effective</th>
-                  <th className="text-end">Activating</th>
-                  <th className="text-end">Deactivating</th>
-                  <th className="text-end">Rewards</th>
-                  <th>Change</th>
-                  <th>Staker</th>
-                  <th>Withdrawer</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map(d => {
-                  const split = !!d.change?.splitFrom;
-                  const replaced = d.change?.replaced ?? null;
-                  const c =
-                    d.change &&
-                    (split
-                      ? { label: 'Split', tone: 'info' }
-                      : replaced
-                        ? { label: 'Recreated', tone: 'warning' }
-                        : CHANGE[d.change.kind]);
-                  const delta = d.change?.delta;
-                  return (
-                    <tr key={d.stakeAccount}>
+                </thead>
+                <tbody>
+                  {gone.map(g => (
+                    <tr
+                      key={`${g.stakeAccount}${g.recreated ? '-closed' : ''}`}
+                    >
                       <td className="text-nowrap">
-                        <Link to={`/stake/account/${d.stakeAccount}`}>
-                          {short(d.stakeAccount)}
+                        <Link to={`/stake/account/${g.stakeAccount}`}>
+                          {short(g.stakeAccount)}
                         </Link>
-                        {d.state === 'inactive' && (
+                        {g.recreated && (
                           <span
                             className="badge badge-soft badge-soft-secondary ms-2"
-                            title="Finished deactivating: still delegated here until it's withdrawn or delegated again, but earning nothing and counting toward no stake."
+                            title="Closed this epoch; a new account opened at the same address (Recreated in the main list)."
                           >
-                            Inactive
+                            Closed
                           </span>
                         )}
                       </td>
                       <td className="text-end text-nowrap">
-                        {sol(d.effective, 2)}
+                        {sol(g.delegatedStake ?? g.effective, 2)}
                       </td>
-                      <td className="text-end text-nowrap">
-                        {d.activating ? sol(d.activating, 2) : '—'}
-                      </td>
-                      <td className="text-end text-nowrap">
-                        {d.deactivating ? sol(d.deactivating, 2) : '—'}
-                      </td>
-                      <td className="text-end text-nowrap">
-                        {sol(rewards(d), 4)}
-                      </td>
-                      <td className="text-nowrap">
-                        {c && (
-                          <span
-                            className={`badge badge-soft badge-soft-${c.tone}`}
-                          >
-                            {c.label}
-                          </span>
-                        )}
-                        {c && delta != null && delta !== 0 && (
-                          <span className="text-body-tertiary fs-10 ms-1">
-                            {delta > 0 ? '+' : '−'}
-                            {sol(Math.abs(delta), 2)}
-                          </span>
-                        )}
-                        {replaced && (
-                          <div
-                            className="fs-10 text-body-tertiary"
-                            style={{ maxWidth: '16rem', whiteSpace: 'normal' }}
-                          >
-                            A new account at this address: the one here at the
-                            epoch&apos;s start (
-                            {sol(replaced.delegatedStake, 2)}) was closed
-                            {replaced.mergedInto ? (
-                              <>
-                                , merged into{' '}
-                                <Link
-                                  to={`/stake/account/${replaced.mergedInto}`}
-                                >
-                                  {short(replaced.mergedInto)}
-                                </Link>
-                              </>
-                            ) : (
-                              ' and its stake left'
-                            )}
-                          </div>
-                        )}
-                        {!!d.change?.mergedFrom?.length && (
-                          <div className="fs-10 text-body-tertiary">
-                            merged in{' '}
-                            {d.change.mergedFrom.length > 2
-                              ? `${d.change.mergedFrom.length} accounts`
-                              : d.change.mergedFrom.map((a, i) => (
-                                  <span key={a}>
-                                    {i > 0 && ', '}
-                                    <Link to={`/stake/account/${a}`}>
-                                      {short(a)}
-                                    </Link>
-                                  </span>
-                                ))}
-                          </div>
-                        )}
-                        {d.change?.splitFrom && (
-                          <div className="fs-10 text-body-tertiary">
-                            from{' '}
-                            <Link to={`/stake/account/${d.change.splitFrom}`}>
-                              {short(d.change.splitFrom)}
-                            </Link>
-                          </div>
-                        )}
-                        {!!d.change?.splitTo?.length && (
-                          <div className="fs-10 text-body-tertiary">
-                            split into{' '}
-                            {d.change.splitTo.length > 2
-                              ? `${d.change.splitTo.length} accounts`
-                              : d.change.splitTo.map((a, i) => (
-                                  <span key={a}>
-                                    {i > 0 && ', '}
-                                    <Link to={`/stake/account/${a}`}>
-                                      {short(a)}
-                                    </Link>
-                                  </span>
-                                ))}
-                          </div>
-                        )}
-                        {d.change?.previousVoteKey && (
-                          <div className="fs-10 text-body-tertiary">
-                            from{' '}
-                            <Link
-                              to={`/stake/vote/${d.change.previousVoteKey}`}
-                            >
-                              {d.change.previousName ??
-                                short(d.change.previousVoteKey)}
-                            </Link>
-                          </div>
-                        )}
-                      </td>
-                      <td className="text-nowrap">
-                        <Authority
-                          address={d.staker}
-                          role="staker"
-                          pools={poolOf}
-                        />
-                      </td>
-                      <td className="text-nowrap">
-                        <Authority
-                          address={d.withdrawer}
-                          role="withdrawer"
-                          pools={poolOf}
-                        />
+                      <td
+                        className="text-truncate"
+                        style={{ maxWidth: '18rem' }}
+                      >
+                        <WentTo g={g} through={epochs[0]} />
                       </td>
                     </tr>
-                  );
-                })}
-              </tbody>
-            </SteadyTable>
-          )}
+                  ))}
+                </tbody>
+              </SteadyTable>
+            ) : (
+              <SteadyTable
+                responsive
+                size="sm"
+                className="data-table fs-9 mb-0"
+              >
+                <thead>
+                  <tr className="text-nowrap">
+                    <th>Stake Account</th>
+                    <th className="text-end">Effective</th>
+                    <th className="text-end">Activating</th>
+                    <th className="text-end">Deactivating</th>
+                    <th className="text-end">Rewards</th>
+                    <th>Change</th>
+                    <th>Staker</th>
+                    <th>Withdrawer</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map(d => {
+                    const split = !!d.change?.splitFrom;
+                    const replaced = d.change?.replaced ?? null;
+                    const c =
+                      d.change &&
+                      (split
+                        ? { label: 'Split', tone: 'info' }
+                        : replaced
+                          ? { label: 'Recreated', tone: 'warning' }
+                          : CHANGE[d.change.kind]);
+                    const delta = d.change?.delta;
+                    return (
+                      <tr key={d.stakeAccount}>
+                        <td className="text-nowrap">
+                          <Link to={`/stake/account/${d.stakeAccount}`}>
+                            {short(d.stakeAccount)}
+                          </Link>
+                          {d.state === 'inactive' && (
+                            <span
+                              className="badge badge-soft badge-soft-secondary ms-2"
+                              title="Finished deactivating: still delegated here until it's withdrawn or delegated again, but earning nothing and counting toward no stake."
+                            >
+                              Inactive
+                            </span>
+                          )}
+                        </td>
+                        <td className="text-end text-nowrap">
+                          {sol(d.effective, 2)}
+                        </td>
+                        <td className="text-end text-nowrap">
+                          {d.activating ? sol(d.activating, 2) : '—'}
+                        </td>
+                        <td className="text-end text-nowrap">
+                          {d.deactivating ? sol(d.deactivating, 2) : '—'}
+                        </td>
+                        <td className="text-end text-nowrap">
+                          {sol(rewards(d), 4)}
+                        </td>
+                        <td className="text-nowrap">
+                          {c && (
+                            <span
+                              className={`badge badge-soft badge-soft-${c.tone}`}
+                            >
+                              {c.label}
+                            </span>
+                          )}
+                          {c && delta != null && delta !== 0 && (
+                            <span className="text-body-tertiary fs-10 ms-1">
+                              {delta > 0 ? '+' : '−'}
+                              {sol(Math.abs(delta), 2)}
+                            </span>
+                          )}
+                          {replaced && (
+                            <div
+                              className="fs-10 text-body-tertiary"
+                              style={{
+                                maxWidth: '16rem',
+                                whiteSpace: 'normal'
+                              }}
+                            >
+                              A new account at this address: the one here at the
+                              epoch&apos;s start (
+                              {sol(replaced.delegatedStake, 2)}) was closed
+                              {replaced.mergedInto ? (
+                                <>
+                                  , merged into{' '}
+                                  <Link
+                                    to={`/stake/account/${replaced.mergedInto}`}
+                                  >
+                                    {short(replaced.mergedInto)}
+                                  </Link>
+                                </>
+                              ) : (
+                                ' and its stake left'
+                              )}
+                            </div>
+                          )}
+                          {!!d.change?.mergedFrom?.length && (
+                            <div className="fs-10 text-body-tertiary">
+                              merged in{' '}
+                              {d.change.mergedFrom.length > 2
+                                ? `${d.change.mergedFrom.length} accounts`
+                                : d.change.mergedFrom.map((a, i) => (
+                                    <span key={a}>
+                                      {i > 0 && ', '}
+                                      <Link to={`/stake/account/${a}`}>
+                                        {short(a)}
+                                      </Link>
+                                    </span>
+                                  ))}
+                            </div>
+                          )}
+                          {d.change?.splitFrom && (
+                            <div className="fs-10 text-body-tertiary">
+                              from{' '}
+                              <Link to={`/stake/account/${d.change.splitFrom}`}>
+                                {short(d.change.splitFrom)}
+                              </Link>
+                            </div>
+                          )}
+                          {!!d.change?.splitTo?.length && (
+                            <div className="fs-10 text-body-tertiary">
+                              split into{' '}
+                              {d.change.splitTo.length > 2
+                                ? `${d.change.splitTo.length} accounts`
+                                : d.change.splitTo.map((a, i) => (
+                                    <span key={a}>
+                                      {i > 0 && ', '}
+                                      <Link to={`/stake/account/${a}`}>
+                                        {short(a)}
+                                      </Link>
+                                    </span>
+                                  ))}
+                            </div>
+                          )}
+                          {d.change?.previousVoteKey && (
+                            <div className="fs-10 text-body-tertiary">
+                              from{' '}
+                              <Link
+                                to={`/stake/vote/${d.change.previousVoteKey}`}
+                              >
+                                {d.change.previousName ??
+                                  short(d.change.previousVoteKey)}
+                              </Link>
+                            </div>
+                          )}
+                        </td>
+                        <td className="text-nowrap">
+                          <Authority
+                            address={d.staker}
+                            role="staker"
+                            pools={poolOf}
+                          />
+                        </td>
+                        <td className="text-nowrap">
+                          <Authority
+                            address={d.withdrawer}
+                            role="withdrawer"
+                            pools={poolOf}
+                          />
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </SteadyTable>
+            )}
+          </div>
           <div className="d-flex align-items-center justify-content-between mt-2 fs-9 text-body-tertiary">
             <span>
               {total != null

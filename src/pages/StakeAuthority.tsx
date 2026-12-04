@@ -1,3 +1,4 @@
+import useLastLoaded, { staleStyle } from 'hooks/useLastLoaded';
 import SteadyTable from 'components/base/SteadyTable';
 import ReactEChartsCore from 'echarts-for-react/lib/core';
 import * as echarts from 'echarts/core';
@@ -333,7 +334,18 @@ const AccountsCard = ({
   const tooBig = (accountsEver ?? 0) > 100_000;
   const [epoch, setEpoch] = useState(epochs[0]);
   const [sort, setSort] = useState<'effective' | 'rewards'>('effective');
-  const [pages, setPages] = useState<Accounts[]>([]);
+  // Pages of the view on screen, tagged with it: a new epoch or sort
+  // loads while the last view stays (dimmed), not an emptied table.
+  const view = `${address}|${role}|${epoch}|${sort}`;
+  const [loadedPages, setLoadedPages] = useState<{
+    view: string;
+    pages: Accounts[];
+  }>({ view: '', pages: [] });
+  const kept = useLastLoaded(
+    loadedPages.view === view ? loadedPages.pages : undefined,
+    `${address}|${role}`
+  );
+  const pages = kept.value ?? [];
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const load = (cursor: string | null) => {
@@ -352,10 +364,9 @@ const AccountsCard = ({
   };
   useEffect(() => {
     let alive = true;
-    setPages([]);
     setError(null);
     load(null).then(
-      p => alive && setPages([p]),
+      p => alive && setLoadedPages({ view, pages: [p] }),
       e => alive && setError(String(e))
     );
     return () => {
@@ -424,7 +435,12 @@ const AccountsCard = ({
         </p>
       ) : (
         <>
-          <SteadyTable responsive size="sm" className="data-table fs-9 mb-0">
+          <SteadyTable
+            responsive
+            size="sm"
+            className="data-table fs-9 mb-0"
+            style={staleStyle(kept.stale)}
+          >
             <thead>
               <tr className="text-nowrap">
                 <th>Stake Account</th>
@@ -493,7 +509,10 @@ const AccountsCard = ({
                   setLoading(true);
                   load(next)
                     .then(
-                      p => setPages(ps => [...ps, p]),
+                      p =>
+                        setLoadedPages(l =>
+                          l.view === view ? { view, pages: [...l.pages, p] } : l
+                        ),
                       e => setError(String(e))
                     )
                     .finally(() => setLoading(false));
@@ -582,12 +601,18 @@ const StakeAuthority = () => {
     };
   }, [address, role]);
 
+  // Switching role keeps the last role's page on screen (dimmed) until
+  // this one's history arrives, rather than a full-page skeleton.
+  const { value: shown, stale: pageStale } = useLastLoaded(
+    data ?? undefined,
+    address
+  );
   const rows = useMemo(
-    () => [...(data?.epochs ?? [])].sort((a, b) => a.epoch - b.epoch),
-    [data]
+    () => [...(shown?.epochs ?? [])].sort((a, b) => a.epoch - b.epoch),
+    [shown]
   );
   const latest = rows[rows.length - 1];
-  const s = data?.summary;
+  const s = shown?.summary;
   // A stake pool's authority is named as the pool.
   const pool = usePoolAuthorities().get(address) ?? null;
   const totalRewards = rows.reduce((a, r) => a + (rewardOf(r) ?? 0), 0);
@@ -656,7 +681,7 @@ const StakeAuthority = () => {
         </UntrackedState>
       </div>
     );
-  if (!data)
+  if (!shown)
     return (
       <div className="mb-9">
         {header}
@@ -667,7 +692,7 @@ const StakeAuthority = () => {
   return (
     <div className="mb-9">
       {header}
-      <div className="d-flex flex-column gap-3">
+      <div className="d-flex flex-column gap-3" style={staleStyle(pageStale)}>
         {/* A stake pool's authority: which pool, on its own line (the
             header stays the address and role at every width). */}
         {pool && (
