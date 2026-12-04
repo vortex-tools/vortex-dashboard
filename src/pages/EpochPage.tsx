@@ -217,7 +217,8 @@ const EpochFacts = ({ row }: { row: EpochRow }) => {
         [
           'Halts',
           row.halts == null ? null : haltSummary(row.halts),
-          row.halts == null
+          // What counts as a halt, only when there were some.
+          !row.halts?.length
             ? undefined
             : row.consensus === 'alpenglow'
               ? 'cluster restarts'
@@ -242,7 +243,9 @@ const EpochFacts = ({ row }: { row: EpochRow }) => {
       items: [
         [
           'Effective',
-          row.effectiveStake != null ? sol(row.effectiveStake) : null
+          row.effectiveStake != null ? sol(row.effectiveStake) : null,
+          // Not the stat card's total: that's frozen at the epoch's start.
+          row.effectiveStake != null ? "at the epoch's end" : undefined
         ],
         [
           'Activating',
