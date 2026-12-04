@@ -148,14 +148,14 @@ const HomeAnnouncements = () => {
       out.push({
         key: `gate-${f.id}`,
         priority: 2,
+        // The epoch in the title: a queued gate takes effect as the next
+        // epoch starts.
         title: queued
-          ? 'Feature gate activating'
-          : 'Feature gate activated this epoch',
+          ? `Feature gate activating in epoch ${(epoch + 1).toLocaleString()}`
+          : `Feature gate activated in epoch ${epoch.toLocaleString()}`,
         to: `/feature/${f.id}`,
         at: null,
-        detail: queued
-          ? `${featureName(f)} · at the epoch ${(epoch + 1).toLocaleString()} boundary`
-          : featureName(f)
+        detail: featureName(f)
       });
     }
     // Governance votes open now.
