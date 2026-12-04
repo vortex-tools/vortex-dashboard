@@ -1,3 +1,4 @@
+import { staleStyle, useKeptWhileLoading } from 'hooks/useLastLoaded';
 import { DataFreshnessSublabel } from 'components/common/DataFreshness';
 import UntrackedState from 'components/common/UntrackedState';
 import useCluster, { BLOCK_INCOME_UNTRACKED } from 'hooks/useCluster';
@@ -74,7 +75,7 @@ const IncomeLeaderboard = () => {
     }
   );
 
-  const { resolvedEpoch, leaderboardData } = useMemo(() => {
+  const { resolvedEpoch, leaderboardData: freshData } = useMemo(() => {
     if (selectedEpoch.epoch !== undefined) {
       return {
         resolvedEpoch: selectedEpoch.epoch,
@@ -97,6 +98,11 @@ const IncomeLeaderboard = () => {
         context.epochIncomeLeaderboardState.data.get(currentEpoch)
     };
   }, [context, selectedEpoch]);
+  // The last epoch's leaderboard stays (dimmed) while this one loads.
+  const { value: leaderboardData, stale } = useKeptWhileLoading(
+    freshData,
+    !!context?.epochIncomeLeaderboardState.isLoading
+  );
 
   // Capture (vortex-data c331b78), once served: rank by it, among
   // validators with enough blocks; the rest after, unranked.
@@ -280,7 +286,7 @@ const IncomeLeaderboard = () => {
           <StatsSkeleton count={4} />
         ) : (
           kpis && (
-            <Row className="g-3 mb-3">
+            <Row className="g-3 mb-3" style={staleStyle(stale)}>
               <Col xs={6} md={3}>
                 {capture ? (
                   <StatCard
@@ -371,7 +377,10 @@ const IncomeLeaderboard = () => {
           </WarningBanner>
         )}
 
-        <div className="mx-n3 bg-body-emphasis border-top border-bottom border-translucent position-relative top-1">
+        <div
+          className="mx-n3 bg-body-emphasis border-top border-bottom border-translucent position-relative top-1"
+          style={staleStyle(stale)}
+        >
           {isLoadingEpoch ? (
             <TableSkeleton />
           ) : isEmptyEpoch ? (

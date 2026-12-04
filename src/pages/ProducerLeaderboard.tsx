@@ -1,3 +1,4 @@
+import { staleStyle, useKeptWhileLoading } from 'hooks/useLastLoaded';
 import { handoffExtra } from 'helpers/network';
 import { StatsSkeleton, TableSkeleton } from 'components/common/PageSkeleton';
 import ConsensusHeader, {
@@ -64,7 +65,11 @@ const ProducerLeaderboard = () => {
 
   const slice = context?.producerLeaderboardState;
   const fetchData = slice?.fetchData;
-  const board = epoch != null ? slice?.data.get(epoch) : undefined;
+  // The last epoch's board stays (dimmed) while this one loads.
+  const { value: board, stale } = useKeptWhileLoading(
+    epoch != null ? slice?.data.get(epoch) : undefined,
+    !!slice?.isLoading
+  );
   useEffect(() => {
     if (alpenglowActive && epoch != null) fetchData?.(epoch);
   }, [alpenglowActive, epoch, fetchData]);
@@ -276,7 +281,7 @@ const ProducerLeaderboard = () => {
           <StatsSkeleton count={3} />
         ) : (
           c && (
-            <Row className="g-3 mb-3">
+            <Row className="g-3 mb-3" style={staleStyle(stale)}>
               <Col xs={6} md>
                 <StatCard
                   label="Slot Skip Rate"
@@ -348,7 +353,10 @@ const ProducerLeaderboard = () => {
           </Col>
         </Row>
 
-        <div className="mx-n3 bg-body-emphasis border-top border-bottom border-translucent position-relative top-1">
+        <div
+          className="mx-n3 bg-body-emphasis border-top border-bottom border-translucent position-relative top-1"
+          style={staleStyle(stale)}
+        >
           {failed ? (
             <p className="text-body-tertiary fs-9 text-center py-6 px-4 mb-0">
               No block-producer data for epoch {epoch} from this API.

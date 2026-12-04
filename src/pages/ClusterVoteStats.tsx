@@ -1,3 +1,4 @@
+import { staleStyle, useKeptWhileLoading } from 'hooks/useLastLoaded';
 import useConsensus from 'hooks/useConsensus';
 import { faPause, faPlay } from '@fortawesome/free-solid-svg-icons';
 import FaIcon from 'components/base/FaIcon';
@@ -134,7 +135,7 @@ const ClusterVoteStats = () => {
     return () => clearInterval(id);
   }, [autoRefresh, context, selectedEpoch]);
 
-  const { resolvedEpoch, leaderboardData } = useMemo(() => {
+  const { resolvedEpoch, leaderboardData: freshData } = useMemo(() => {
     if (selectedEpoch.epoch !== undefined) {
       return {
         resolvedEpoch: selectedEpoch.epoch,
@@ -156,6 +157,11 @@ const ClusterVoteStats = () => {
       leaderboardData: context.epochVoteLeaderboardState.data.get(currentEpoch)
     };
   }, [context, selectedEpoch]);
+  // The last epoch's leaderboard stays (dimmed) while this one loads.
+  const { value: leaderboardData, stale } = useKeptWhileLoading(
+    freshData,
+    !!context?.epochVoteLeaderboardState.isLoading
+  );
 
   // Computed independently from columns so a refresh that swaps in new
   // records doesn't churn the column array — column definitions can
@@ -432,7 +438,10 @@ const ClusterVoteStats = () => {
           </WarningBanner>
         )}
 
-        <div className="mx-n3 bg-body-emphasis border-top border-bottom border-translucent position-relative top-1">
+        <div
+          className="mx-n3 bg-body-emphasis border-top border-bottom border-translucent position-relative top-1"
+          style={staleStyle(stale)}
+        >
           {isLoadingEpoch ? (
             <TableSkeleton />
           ) : isEmptyEpoch ? (

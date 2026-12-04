@@ -31,3 +31,20 @@ export const staleStyle = (stale: boolean) => ({
 });
 
 export default useLastLoaded;
+
+/**
+ * As useLastLoaded, but the previous value stands in only while a load is
+ * running (`loading`): once it's done without data (an error, nothing
+ * recorded) the page shows that, not stale numbers.
+ */
+export const useKeptWhileLoading = <T>(
+  fresh: T | undefined,
+  loading: boolean,
+  reset?: unknown
+): { value: T | undefined; stale: boolean } => {
+  const kept = useLastLoaded(fresh, reset);
+  if (fresh !== undefined) return { value: fresh, stale: false };
+  return loading && kept.value !== undefined
+    ? kept
+    : { value: undefined, stale: false };
+};

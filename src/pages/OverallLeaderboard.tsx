@@ -1,3 +1,4 @@
+import { staleStyle, useKeptWhileLoading } from 'hooks/useLastLoaded';
 import { StatsSkeleton, TableSkeleton } from 'components/common/PageSkeleton';
 import PageBreadcrumb from 'components/common/PageBreadcrumb';
 import SearchBox from 'components/common/SearchBox';
@@ -66,14 +67,22 @@ const OverallLeaderboard = ({ epoch }: { epoch: number | null }) => {
     fetchVoting?.(epoch, { force: true });
     fetchProducing?.(epoch, { force: true });
   };
-  const voting =
+  // The last epoch's boards stay (dimmed) while this one's load.
+  const keptVoting = useKeptWhileLoading(
     epoch != null
       ? context?.participationLeaderboardState.data.get(epoch)
-      : undefined;
-  const producing =
+      : undefined,
+    !!context?.participationLeaderboardState.isLoading
+  );
+  const keptProducing = useKeptWhileLoading(
     epoch != null
       ? context?.producerLeaderboardState.data.get(epoch)
-      : undefined;
+      : undefined,
+    !!context?.producerLeaderboardState.isLoading
+  );
+  const voting = keptVoting.value;
+  const producing = keptProducing.value;
+  const stale = keptVoting.stale || keptProducing.stale;
   const budget = voting?.rewardTotals?.budgetLamports ?? null;
   const slotsPerEpoch =
     context?.currentEpochState.progress?.slotsInEpoch ?? undefined;
@@ -255,7 +264,7 @@ const OverallLeaderboard = ({ epoch }: { epoch: number | null }) => {
         <StatsSkeleton count={4} />
       ) : (
         kpis && (
-          <Row className="g-3 mb-3">
+          <Row className="g-3 mb-3" style={staleStyle(stale)}>
             <Col xs={6} md>
               <StatCard
                 label="Inflation Rewards Earned"
@@ -342,7 +351,10 @@ const OverallLeaderboard = ({ epoch }: { epoch: number | null }) => {
         </Col>
       </Row>
 
-      <div className="mx-n3 bg-body-emphasis border-top border-bottom border-translucent position-relative top-1">
+      <div
+        className="mx-n3 bg-body-emphasis border-top border-bottom border-translucent position-relative top-1"
+        style={staleStyle(stale)}
+      >
         {!voting ? (
           <TableSkeleton />
         ) : rows.length === 0 ? (

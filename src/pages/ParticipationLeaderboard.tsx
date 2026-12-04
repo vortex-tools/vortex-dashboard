@@ -1,3 +1,4 @@
+import { staleStyle, useKeptWhileLoading } from 'hooks/useLastLoaded';
 import { DataFreshnessSublabel } from 'components/common/DataFreshness';
 import UntrackedState from 'components/common/UntrackedState';
 import { StatsSkeleton, TableSkeleton } from 'components/common/PageSkeleton';
@@ -50,7 +51,11 @@ const ParticipationLeaderboard = () => {
 
   const slice = context?.participationLeaderboardState;
   const fetchData = slice?.fetchData;
-  const board = epoch != null ? slice?.data.get(epoch) : undefined;
+  // The last epoch's board stays (dimmed) while this one loads.
+  const { value: board, stale } = useKeptWhileLoading(
+    epoch != null ? slice?.data.get(epoch) : undefined,
+    !!slice?.isLoading
+  );
 
   useEffect(() => {
     if (alpenglowActive && epoch != null) fetchData?.(epoch);
@@ -310,7 +315,7 @@ const ParticipationLeaderboard = () => {
               <StatsSkeleton count={5} />
             ) : (
               kpis && (
-                <Row className="g-3 mb-3">
+                <Row className="g-3 mb-3" style={staleStyle(stale)}>
                   <Col xs={6} md>
                     <StatCard
                       label="Votes Landed"
@@ -437,7 +442,10 @@ const ParticipationLeaderboard = () => {
               </Col>
             </Row>
 
-            <div className="mx-n3 bg-body-emphasis border-top border-bottom border-translucent position-relative top-1">
+            <div
+              className="mx-n3 bg-body-emphasis border-top border-bottom border-translucent position-relative top-1"
+              style={staleStyle(stale)}
+            >
               {!board ? (
                 <TableSkeleton />
               ) : records.length === 0 ? (
