@@ -1,3 +1,4 @@
+import { staleStyle, useKeptWhileLoading } from 'hooks/useLastLoaded';
 import { ColumnDef } from '@tanstack/react-table';
 import AdvanceTable from 'components/base/AdvanceTable';
 import AdvanceTableFooter from 'components/base/AdvanceTableFooter';
@@ -383,7 +384,11 @@ const Activity = () => {
   useEffect(() => {
     fetchActivity?.(epochs);
   }, [fetchActivity, epochs]);
-  const data = slice?.data.get(epochs);
+  // The last range's events stay (dimmed) while a wider one loads.
+  const { value: data, stale } = useKeptWhileLoading(
+    slice?.data.get(epochs),
+    !!slice?.isLoading
+  );
 
   // The picked validator (vote or identity key in the URL), as the
   // directory knows it.
@@ -549,16 +554,18 @@ const Activity = () => {
             <TableSkeleton rows={25} inCard />
           )
         ) : events.length ? (
-          <AdvanceTableProvider {...table}>
-            <AdvanceTable<ActivityEvent>
-              tableProps={{ size: 'sm', className: 'data-table fs-9 mb-0' }}
-              rowProps={e => ({
-                onMouseEnter: () => setHovered(pairs.get(e)?.id ?? null),
-                onMouseLeave: () => setHovered(null)
-              })}
-            />
-            <AdvanceTableFooter viewAll={false} />
-          </AdvanceTableProvider>
+          <div style={staleStyle(stale)}>
+            <AdvanceTableProvider {...table}>
+              <AdvanceTable<ActivityEvent>
+                tableProps={{ size: 'sm', className: 'data-table fs-9 mb-0' }}
+                rowProps={e => ({
+                  onMouseEnter: () => setHovered(pairs.get(e)?.id ?? null),
+                  onMouseLeave: () => setHovered(null)
+                })}
+              />
+              <AdvanceTableFooter viewAll={false} />
+            </AdvanceTableProvider>
+          </div>
         ) : (
           <UntrackedState>
             No{' '}

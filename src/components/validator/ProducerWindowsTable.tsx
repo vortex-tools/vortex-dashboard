@@ -388,10 +388,14 @@ const ProducerWindowsTable = ({
       productionWindowsKey(voteKey, epoch, { filter, beforeSlot: nextBefore })
     );
   }, [paged, nextBefore, voteKey, epoch, filter, fetchData]);
-  // While the next page loads, keep the last one on screen.
-  const lastRef = useRef(fresh);
-  if (fresh) lastRef.current = fresh;
-  const data = fresh ?? (first ? lastRef.current : undefined);
+  // While the next page - or another epoch - loads, keep the last one on
+  // screen (dimmed): the same validator's only, and only while loading.
+  const lastRef = useRef({ voteKey, data: fresh });
+  if (lastRef.current.voteKey !== voteKey)
+    lastRef.current = { voteKey, data: undefined };
+  if (fresh) lastRef.current = { voteKey, data: fresh };
+  const data =
+    fresh ?? (first || slice?.isLoading ? lastRef.current.data : undefined);
   const loadingPage = !fresh && !!data;
   const failed = !data && !slice?.isLoading && !!slice?.error;
   // Windows with any slot decided, newest first; the ones still ahead are

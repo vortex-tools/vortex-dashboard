@@ -7,7 +7,8 @@ import { formatLamports, formatStakeShare } from 'helpers/utils';
 import { geoAsOf, placeOf, useValidatorGeoAt } from 'hooks/useValidatorGeo';
 import { VortexDataContext } from 'providers/VortexDataProvider';
 import { ProductionOmissions } from 'providers/vortex-schemas';
-import { useContext, useEffect, useMemo, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { staleStyle, useKeptWhileLoading } from 'hooks/useLastLoaded';
 import { ButtonGroup, ToggleButton } from 'react-bootstrap';
 import { Link } from 'react-router';
 
@@ -44,10 +45,17 @@ const ProducerOmissionsCard = ({
   const slice = context?.productionOmissionsState;
   const fetchData = slice?.fetchData;
   const key = `${voteKey}:${epoch}`;
+  const seen = useRef({ voteKey, baseline: false, thin: false });
   useEffect(() => {
     fetchData?.(key);
   }, [key, fetchData]);
-  const data: ProductionOmissions | undefined = slice?.data.get(key);
+  // The last epoch's voters stay (dimmed) while this one loads - for the
+  // same validator only.
+  const { value: data, stale } = useKeptWhileLoading<ProductionOmissions>(
+    slice?.data.get(key),
+    !!slice?.isLoading,
+    voteKey
+  );
   const failed = !data && !!slice?.error && !slice.isLoading;
   // Where each voter was that epoch (today's if the API has none), as in
   // Divergent Votes.
@@ -121,7 +129,15 @@ const ProducerOmissionsCard = ({
     return failed ? null : <CardSkeleton kind="table" height={621} />;
   const voters = data.voters;
   // Each voter's usual rate, once the API serves it.
-  const baseline = voters.some(v => v.baselineShare != null);
+  // Columns, once shown, stay for this validator ("—" in an epoch
+  // without the figure): no jumping as the epoch changes.
+  seen.current =
+    seen.current.voteKey === voteKey
+      ? seen.current
+      : { voteKey, baseline: false, thin: false };
+  seen.current.baseline ||= voters.some(v => v.baselineShare != null);
+  seen.current.thin ||= voters.some(v => v.thinLeftOut != null);
+  const baseline = seen.current.baseline;
   const neverN = voters.filter(
     v => v.slots && v.leftOut / v.slots >= never
   ).length;
@@ -136,8 +152,9 @@ const ProducerOmissionsCard = ({
     ? voters.reduce((a, v) => a + (v.thinLeftOut ?? 0), 0)
     : null;
   const thinShare = thinTotal != null && total ? thinTotal / total : 0;
-  // Its In our Poor blocks column: only when some voter has one.
-  const showThin = !!thinTotal;
+  // Its In our Poor blocks column: where the API serves it (it used to
+  // vanish in an epoch whose total was 0).
+  const showThin = seen.current.thin;
 
   const sortHead = (
     s: Sort,
@@ -162,7 +179,10 @@ const ProducerOmissionsCard = ({
   );
 
   return (
-    <div id="never-includes" style={{ scrollMarginTop: 80 }}>
+    <div
+      id="never-includes"
+      style={{ scrollMarginTop: 80, ...staleStyle(stale) }}
+    >
       <SectionCard
         title="Producer Omissions"
         icon="slash"
