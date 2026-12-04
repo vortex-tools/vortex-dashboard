@@ -112,9 +112,11 @@ const Epochs = () => {
     );
 
   const figures = !!rows?.size;
-  // Circulating supply, once the API has it for an epoch on this page.
+  // Circulating supply's columns, wherever the API serves the field
+  // (null for an epoch not loaded yet - shown as "—"; absent on an API
+  // without it).
   const circulating = [...(rows?.values() ?? [])].some(
-    r => r.circulatingSupply != null
+    r => r.circulatingSupply !== undefined
   );
   const epochs = Array.from(
     { length: Math.min(PAGE, before) },
