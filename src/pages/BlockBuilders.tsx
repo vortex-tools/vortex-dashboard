@@ -1,3 +1,4 @@
+import { staleStyle, useKeptWhileLoading } from 'hooks/useLastLoaded';
 import { noPointer } from 'helpers/echart-utils';
 import ReactEChartsCore from 'echarts-for-react/lib/core';
 import * as echarts from 'echarts/core';
@@ -30,7 +31,8 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useState
+  useState,
+  useRef
 } from 'react';
 import {
   ButtonGroup,
@@ -1358,17 +1360,30 @@ const BlockBuildersPage = () => {
   useEffect(() => {
     if (epoch != null) fetchData?.(epoch);
   }, [epoch, fetchData]);
-  const d = epoch != null ? slice?.data.get(epoch) : undefined;
+  // The last epoch's figures stay (dimmed) while this one loads.
+  const { value: d, stale } = useKeptWhileLoading(
+    epoch != null ? slice?.data.get(epoch) : undefined,
+    !!slice?.isLoading
+  );
   const failed = !d && !slice?.isLoading && !!slice?.error;
   const rows = useMemo(() => (d ? rowsOf(d) : []), [d]);
   const unknown = d?.builders.find(b => b.builder === UNKNOWN);
   // Median rather than mean per block where the API serves the per-block
   // distribution.
   const byMedian = rows.some(r => r.median);
-  // Own Tips: a column once any builder's are measured.
-  const showOwn = rows.some(r => r.b.built?.ownTips != null);
-  // Kept per block: only where the API serves the blocks' fees (staging).
-  const showKept = rows.some(r => r.keptPerBlock != null);
+  // Columns that, once shown, stay for the visit - an epoch without the
+  // figure shows "—" rather than dropping the column (no jumping as the
+  // epoch changes): Mean / Block (beside a median), Kept / Block (where
+  // the API serves the blocks' fees), Own Tips (once measured).
+  const seen = useRef({ mean: false, kept: false, own: false });
+  seen.current = {
+    mean: seen.current.mean || byMedian,
+    kept: seen.current.kept || rows.some(r => r.keptPerBlock != null),
+    own: seen.current.own || rows.some(r => r.b.built?.ownTips != null)
+  };
+  const showMean = seen.current.mean;
+  const showOwn = seen.current.own;
+  const showKept = seen.current.kept;
   // Average Income per Block: after builder fees, the fees a segment of
   // their own, where the API serves the blocks' fees.
   const after = showKept;
@@ -1450,7 +1465,7 @@ const BlockBuildersPage = () => {
   return (
     <div className="mb-9">
       {header}
-      <div className="d-flex flex-column gap-3">
+      <div className="d-flex flex-column gap-3" style={staleStyle(stale)}>
         <Row className="g-3">
           <Col xs={6} xl={3}>
             <StatCard
@@ -1554,7 +1569,7 @@ const BlockBuildersPage = () => {
                 >
                   {byMedian ? 'Median / Block' : 'Avg / Block'}
                 </th>
-                {byMedian && (
+                {showMean && (
                   <th
                     className="text-end"
                     title="Average (mean) per block built: its blocks' total over their count"
@@ -1614,7 +1629,12 @@ const BlockBuildersPage = () => {
                   <td className="text-end fw-semibold">
                     {sol(r.perBlock?.total ?? null)}
                   </td>
-                  {byMedian && <td className="text-end">{sol(r.mean)}</td>}
+                  {showMean && (
+                    <td className="text-end">
+                      {/* Without a median the main column is the mean. */}
+                      {r.median ? sol(r.mean) : '—'}
+                    </td>
+                  )}
                   {showKept && (
                     <td className="text-end">{sol(r.keptPerBlock)}</td>
                   )}
