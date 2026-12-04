@@ -10,6 +10,11 @@ body {
   padding-block: 0.6rem;
   line-height: 1.1;
 }
+// Figures in fixed-width digits: a column of numbers doesn't wobble as
+// they change (paging, live updates).
+.table.data-table > tbody > tr > td {
+  font-variant-numeric: tabular-nums;
+}
 .table.data-table > thead > tr > th {
   vertical-align: middle;
   font-size: map-get($font-sizes, 10);

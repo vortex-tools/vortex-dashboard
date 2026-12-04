@@ -1,4 +1,5 @@
-import { HTMLAttributes } from 'react';
+import useSteadyColumns from 'hooks/useSteadyColumns';
+import { HTMLAttributes, useRef } from 'react';
 import { Header, flexRender } from '@tanstack/react-table';
 import InfoTip from 'components/common/InfoTip';
 import { useAdvanceTableContext } from 'providers/AdvanceTableProvider';
@@ -28,8 +29,11 @@ const AdvanceTable = <T,>({
 }) => {
   const table = useAdvanceTableContext();
   const rows = [...table.getTopRows(), ...table.getCenterRows()];
+  // Columns keep their widest width across pages, sorts and filters.
+  const ref = useRef<HTMLDivElement>(null);
+  useSteadyColumns(ref);
   return (
-    <div className="scrollbar">
+    <div className="scrollbar" ref={ref}>
       <Table {...tableProps}>
         <thead>
           {table.getHeaderGroups().map(group => (
