@@ -22,7 +22,14 @@ const sol = (l: number | null | undefined) =>
   l == null ? '—' : formatLamports(l, 0);
 
 /** A row's figures, '—' where the API has none. */
-const Figures = ({ r }: { r: EpochRow | undefined }) => {
+const Figures = ({
+  r,
+  circulating
+}: {
+  r: EpochRow | undefined;
+  /** The Circulating column shows (some row on the page has it). */
+  circulating: boolean;
+}) => {
   const skip = r ? skipRate(r) : null;
   return (
     <>
@@ -35,6 +42,9 @@ const Figures = ({ r }: { r: EpochRow | undefined }) => {
         {skip == null ? '—' : `${(skip * 100).toFixed(2)}%`}
       </td>
       <td className="text-end text-nowrap">{sol(r ? blockIncome(r) : null)}</td>
+      {circulating && (
+        <td className="text-end text-nowrap">{sol(r?.circulatingSupply)}</td>
+      )}
     </>
   );
 };
@@ -95,6 +105,10 @@ const Epochs = () => {
     );
 
   const figures = !!rows?.size;
+  // Circulating supply, once the API has it for an epoch on this page.
+  const circulating = [...(rows?.values() ?? [])].some(
+    r => r.circulatingSupply != null
+  );
   const epochs = Array.from(
     { length: Math.min(PAGE, before) },
     (_, i) => before - 1 - i
@@ -121,6 +135,7 @@ const Epochs = () => {
                   <th className="text-end">Blocks</th>
                   <th className="text-end">Skip Rate</th>
                   <th className="text-end">Fees and Tips</th>
+                  {circulating && <th className="text-end">Circulating</th>}
                 </>
               )}
               <th />
@@ -145,7 +160,9 @@ const Epochs = () => {
                 <td className="text-body-secondary">
                   {e >= MAINNET_ACTIVATION_EPOCH ? 'Alpenglow' : 'TowerBFT'}
                 </td>
-                {figures && <Figures r={rows?.get(e)} />}
+                {figures && (
+                  <Figures r={rows?.get(e)} circulating={circulating} />
+                )}
                 <td className="text-end">
                   {e === current && (
                     <span className="badge badge-soft badge-soft-warning">

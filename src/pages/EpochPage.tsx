@@ -268,6 +268,22 @@ const EpochFacts = ({ row }: { row: EpochRow }) => {
           row.capitalization != null ? sol(row.capitalization) : null,
           'total SOL supply'
         ],
+        [
+          'Circulating',
+          row.circulatingSupply != null ? sol(row.circulatingSupply) : null,
+          row.circulatingSupply != null && row.capitalization
+            ? `${pct(row.circulatingSupply / row.capitalization)} of supply`
+            : undefined
+        ],
+        [
+          'Non-circulating',
+          row.nonCirculatingSupply != null
+            ? sol(row.nonCirculatingSupply)
+            : null,
+          row.nonCirculatingSupply != null && row.capitalization
+            ? `${pct(row.nonCirculatingSupply / row.capitalization)} of supply`
+            : undefined
+        ],
         ['Staked', ratio != null ? pct(ratio) : null, 'of supply'],
         ['Inflation rate', ratePct(row.inflationRate), 'annual'],
         [
@@ -316,6 +332,14 @@ const EpochFacts = ({ row }: { row: EpochRow }) => {
           </Col>
         ))}
       </Row>
+      {row.circulatingSupply != null && row.supplyRule && (
+        <p className="fs-10 text-body-tertiary mb-0 mt-2">
+          Circulating supply by Agave&apos;s rule (what getSupply reports), with
+          the non-circulating lists of {row.supplyRule} applied to every epoch:
+          consistent across epochs, so it can differ from what getSupply said at
+          the time.
+        </p>
+      )}
     </SectionCard>
   );
 };

@@ -34,6 +34,13 @@ export const epochRowSchema = z.object({
   joined: num,
   left: num,
   capitalization: num,
+  // Agave's non-circulating rule (what getSupply reports), one release's
+  // lists applied to every epoch (supplyRule names it): consistent with
+  // itself, not with what getSupply said at the time. Null until loaded,
+  // and for epochs 0-8 (some listed balances unknown).
+  nonCirculatingSupply: num.optional().catch(null),
+  circulatingSupply: num.optional().catch(null),
+  supplyRule: z.string().nullable().optional().catch(null),
   inflationRate: num,
   // Halts: TowerBFT epochs' gaps of a minute or more without a block
   // (kind gap, with times), Alpenglow epochs' cluster restarts (kind
