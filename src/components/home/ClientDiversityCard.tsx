@@ -11,8 +11,10 @@ import { useContext, useEffect, useMemo } from 'react';
 
 echarts.use([LineChart, GridComponent, TooltipComponent, CanvasRenderer]);
 
-/** Epochs charted: the Versions page's default, so the two share a fetch. */
-const EPOCHS = 10;
+/** Epochs charted: the API's most per request today (Justin, 2026-12-05,
+ *  wants ~100; vortex-data asked to raise the cap). Its own fetch - the
+ *  Versions page and the home page's version figures use 10. */
+const EPOCHS = 50;
 
 const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
 
@@ -74,7 +76,7 @@ const ClientDiversityCard = ({ compact = false }: { compact?: boolean }) => {
   const latest = points[points.length - 1];
   const option = {
     animation: false,
-    grid: { left: 4, right: 8, top: 8, bottom: 4, containLabel: true },
+    grid: { left: 4, right: 28, top: 8, bottom: 4, containLabel: true },
     tooltip: {
       trigger: 'axis',
       confine: true,
@@ -99,7 +101,11 @@ const ClientDiversityCard = ({ compact = false }: { compact?: boolean }) => {
         color: getThemeColor('tertiary-color'),
         fontSize: 10,
         // Every other epoch, counted back from the last: "now" stays labeled.
-        interval: (i: number) => (points.length - 1 - i) % 2 === 0
+        // About six labels whatever the span, counted back from the latest.
+        interval: (i: number) =>
+          (points.length - 1 - i) %
+            Math.max(1, Math.ceil(points.length / 6)) ===
+          0
       },
       axisTick: { show: false }
     },
