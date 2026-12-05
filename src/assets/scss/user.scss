@@ -710,3 +710,20 @@ table .vx-slot-group {
     white-space: normal !important;
   }
 }
+
+// Bootstrap's .table-warning row tint is a fixed light colour: in dark
+// mode it rendered as cream with the light links on it (the Feature Gates
+// "next epoch" row). There: the theme's dark warning tint, normal text.
+[data-bs-theme='dark'] .table-warning {
+  --#{$prefix}table-color: var(--#{$prefix}body-color);
+  --#{$prefix}table-bg: var(--#{$prefix}warning-bg-subtle);
+  --#{$prefix}table-border-color: var(--#{$prefix}border-color-translucent);
+  --#{$prefix}table-striped-bg: var(--#{$prefix}warning-bg-subtle);
+  --#{$prefix}table-striped-color: var(--#{$prefix}body-color);
+  --#{$prefix}table-active-bg: var(--#{$prefix}warning-bg-subtle);
+  --#{$prefix}table-active-color: var(--#{$prefix}body-color);
+  --#{$prefix}table-hover-bg: var(--#{$prefix}warning-bg-subtle);
+  --#{$prefix}table-hover-color: var(--#{$prefix}body-color);
+  color: var(--#{$prefix}table-color);
+  border-color: var(--#{$prefix}table-border-color);
+}
