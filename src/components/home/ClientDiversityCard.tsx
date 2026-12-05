@@ -7,14 +7,77 @@ import { CanvasRenderer } from 'echarts/renderers';
 import SectionCard from 'components/common/SectionCard';
 import { useAppContext } from 'providers/AppProvider';
 import { VortexDataContext } from 'providers/VortexDataProvider';
-import { useContext, useEffect, useMemo } from 'react';
+import { API_ENDPOINT } from 'helpers/apiEndpoint';
+import { useContext, useEffect, useMemo, useState } from 'react';
+import { z } from 'zod';
 
 echarts.use([LineChart, GridComponent, TooltipComponent, CanvasRenderer]);
 
-/** Epochs charted: the API's most per request today (Justin, 2026-12-05,
- *  wants ~100; vortex-data asked to raise the cap). Its own fetch - the
- *  Versions page and the home page's version figures use 10. */
-const EPOCHS = 50;
+/** Epochs charted (Justin, 2026-12-05): from /cluster/versions'
+ *  families view (one light request, up to 200). An API without it (it
+ *  answers 400): the full view's most, FALLBACK_EPOCHS. */
+const EPOCHS = 100;
+const FALLBACK_EPOCHS = 50;
+
+const familiesSchema = z.object({
+  epochs: z.array(
+    z.object({
+      epoch: z.number(),
+      inProgress: z.boolean().catch(false),
+      stake: z.number().catch(0),
+      families: z
+        .array(z.object({ family: z.string(), stake: z.number().catch(0) }))
+        .catch([])
+    })
+  )
+});
+type Point = {
+  epoch: number;
+  inProgress: boolean;
+  agave: number;
+  firedancer: number;
+  other: number;
+};
+/** Shares of stake: Agave, Firedancer (with Frankendancer, its hybrid,
+ *  which ran before Alpenglow), and the rest. */
+const point = (
+  epoch: number,
+  inProgress: boolean,
+  stake: number,
+  stakeOf: (family: string) => number
+): Point => {
+  const agave = stakeOf('agave') / stake;
+  const firedancer = (stakeOf('firedancer') + stakeOf('frankendancer')) / stake;
+  return {
+    epoch,
+    inProgress,
+    agave,
+    firedancer,
+    other: Math.max(0, 1 - agave - firedancer)
+  };
+};
+// One request a session: the families view, or null (not served).
+let familiesRequest: Promise<Point[] | null> | null = null;
+const loadFamilies = () =>
+  (familiesRequest ??= fetch(
+    `${API_ENDPOINT}/cluster/versions?view=families&epochs=${EPOCHS}`
+  )
+    .then(r => (r.ok ? r.json() : null))
+    .then(j =>
+      j
+        ? familiesSchema
+            .parse(j)
+            .epochs.filter(e => e.stake > 0)
+            .map(e =>
+              point(e.epoch, e.inProgress, e.stake, f =>
+                e.families
+                  .filter(x => x.family === f)
+                  .reduce((a, x) => a + x.stake, 0)
+              )
+            )
+        : null
+    )
+    .catch(() => null));
 
 const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
 
@@ -27,32 +90,37 @@ const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
 const ClientDiversityCard = ({ compact = false }: { compact?: boolean }) => {
   const context = useContext(VortexDataContext);
   const { getThemeColor } = useAppContext();
+  // The families view (100 epochs); undefined while it loads, null if the
+  // API hasn't it - then the full view's 50.
+  const [families, setFamilies] = useState<Point[] | null | undefined>(
+    undefined
+  );
+  useEffect(() => {
+    let alive = true;
+    loadFamilies().then(p => alive && setFamilies(p));
+    return () => {
+      alive = false;
+    };
+  }, []);
   const fetchData = context?.clusterVersionsState.fetchData;
   useEffect(() => {
-    fetchData?.(EPOCHS);
-  }, [fetchData]);
-  const data = context?.clusterVersionsState.data.get(EPOCHS);
+    if (families === null) fetchData?.(FALLBACK_EPOCHS);
+  }, [families, fetchData]);
+  const data = context?.clusterVersionsState.data.get(FALLBACK_EPOCHS);
 
   const points = useMemo(
     () =>
+      families ??
       (data?.epochs ?? [])
         .filter(e => e.stake > 0)
-        .map(e => {
-          const of = (family: string) =>
+        .map(e =>
+          point(e.epoch, e.inProgress, e.stake, f =>
             e.versions
-              .filter(v => v.family === family)
-              .reduce((a, v) => a + v.stake, 0) / e.stake;
-          const agave = of('agave');
-          const firedancer = of('firedancer');
-          return {
-            epoch: e.epoch,
-            inProgress: e.inProgress,
-            agave,
-            firedancer,
-            other: Math.max(0, 1 - agave - firedancer)
-          };
-        }),
-    [data]
+              .filter(v => v.family === f)
+              .reduce((a, v) => a + v.stake, 0)
+          )
+        ),
+    [families, data]
   );
   if (points.length < 2) return null;
 
@@ -133,7 +201,7 @@ const ClientDiversityCard = ({ compact = false }: { compact?: boolean }) => {
       icon="pie-chart"
       linkTo="/client-versions"
       linkLabel="Versions"
-      info="Agave and Firedancer as shares of stake, epoch by epoch ('now': the epoch in progress, so far). Agave includes its block-building forks (Jito, BAM, Harmonic, ...), Firedancer its own."
+      info="Agave and Firedancer as shares of stake, epoch by epoch ('now': the epoch in progress, so far). Agave includes its block-building forks (Jito, BAM, Harmonic, ...), Firedancer its own and Frankendancer, its hybrid that ran before Alpenglow."
     >
       <div className="d-flex gap-3 fs-10 text-body-tertiary mb-1">
         <span className="d-inline-flex align-items-center gap-1">
