@@ -8,7 +8,7 @@ import SectionCard from 'components/common/SectionCard';
 import { useAppContext } from 'providers/AppProvider';
 import { VortexDataContext } from 'providers/VortexDataProvider';
 import { API_ENDPOINT } from 'helpers/apiEndpoint';
-import { useContext, useEffect, useMemo, useState } from 'react';
+import { memo, useContext, useEffect, useMemo, useState } from 'react';
 import { z } from 'zod';
 
 echarts.use([LineChart, GridComponent, TooltipComponent, CanvasRenderer]);
@@ -79,7 +79,100 @@ const loadFamilies = () =>
     )
     .catch(() => null));
 
+/** Firedancer's teal (the app's client colour). */
+const FIREDANCER = 'rgb(26, 153, 131)';
+
 const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
+
+/** The chart itself, memoized: the home page re-renders every few seconds
+ *  (live slots and throughput), and each new option object reset the
+ *  chart - its tooltip vanished as soon as it showed. It now redraws only
+ *  when its points or the theme change. */
+const DiversityChart = memo(
+  ({ points, compact }: { points: Point[]; compact: boolean }) => {
+    const { getThemeColor } = useAppContext();
+    const option = useMemo(() => {
+      const primary = getThemeColor('primary');
+      const firedancer = FIREDANCER;
+      const area = (
+        name: string,
+        color: string,
+        key: keyof (typeof points)[0]
+      ) => ({
+        name,
+        type: 'line',
+        stack: 'clients',
+        symbol: 'none',
+        smooth: 0.2,
+        color,
+        lineStyle: { width: 1 },
+        areaStyle: { opacity: 0.55 },
+        data: points.map(p => p[key] as number)
+      });
+      const option = {
+        animation: false,
+        grid: { left: 4, right: 28, top: 8, bottom: 4, containLabel: true },
+        tooltip: {
+          trigger: 'axis',
+          confine: true,
+          backgroundColor: getThemeColor('body-highlight-bg'),
+          borderColor: getThemeColor('border-color'),
+          textStyle: { color: getThemeColor('body-color'), fontSize: 12 },
+          formatter: (ps: Array<{ dataIndex: number }>) => {
+            const p = points[ps[0]?.dataIndex ?? 0];
+            if (!p) return '';
+            return (
+              `<div class="fw-bold mb-1">Epoch ${p.epoch}${p.inProgress ? ' (so far)' : ''}</div>` +
+              `Agave <b>${pct(p.agave)}</b> · Firedancer <b>${pct(p.firedancer)}</b>` +
+              (p.other > 0.0005 ? ` · other ${pct(p.other)}` : '')
+            );
+          }
+        },
+        xAxis: {
+          type: 'category',
+          boundaryGap: false,
+          data: points.map(p => `${p.epoch}${p.inProgress ? ' (now)' : ''}`),
+          axisLabel: {
+            color: getThemeColor('tertiary-color'),
+            fontSize: 10,
+            // About six labels whatever the span, counted back from the latest.
+            interval: (i: number) =>
+              (points.length - 1 - i) %
+                Math.max(1, Math.ceil(points.length / 6)) ===
+              0
+          },
+          axisTick: { show: false }
+        },
+        yAxis: {
+          type: 'value',
+          min: 0,
+          max: 1,
+          interval: 0.25,
+          axisLabel: {
+            color: getThemeColor('tertiary-color'),
+            fontSize: 10,
+            formatter: (v: number) => `${Math.round(v * 100)}%`
+          },
+          splitLine: { lineStyle: { color: getThemeColor('border-color') } }
+        },
+        series: [
+          area('Agave', primary, 'agave'),
+          area('Firedancer', firedancer, 'firedancer'),
+          area('Other', getThemeColor('quaternary-color'), 'other')
+        ]
+      };
+      return noPointer(option);
+    }, [points, getThemeColor]);
+    return (
+      <ReactEChartsCore
+        echarts={echarts}
+        option={option}
+        notMerge
+        style={{ height: compact ? 125 : 160, width: '100%' }}
+      />
+    );
+  }
+);
 
 /**
  * Client diversity over the last epochs: Agave vs Firedancer as shares of
@@ -125,76 +218,8 @@ const ClientDiversityCard = ({ compact = false }: { compact?: boolean }) => {
   if (points.length < 2) return null;
 
   const primary = getThemeColor('primary');
-  const firedancer = 'rgb(26, 153, 131)';
-  const area = (
-    name: string,
-    color: string,
-    key: keyof (typeof points)[0]
-  ) => ({
-    name,
-    type: 'line',
-    stack: 'clients',
-    symbol: 'none',
-    smooth: 0.2,
-    color,
-    lineStyle: { width: 1 },
-    areaStyle: { opacity: 0.55 },
-    data: points.map(p => p[key] as number)
-  });
+  const firedancer = FIREDANCER;
   const latest = points[points.length - 1];
-  const option = {
-    animation: false,
-    grid: { left: 4, right: 28, top: 8, bottom: 4, containLabel: true },
-    tooltip: {
-      trigger: 'axis',
-      confine: true,
-      backgroundColor: getThemeColor('body-highlight-bg'),
-      borderColor: getThemeColor('border-color'),
-      textStyle: { color: getThemeColor('body-color'), fontSize: 12 },
-      formatter: (ps: Array<{ dataIndex: number }>) => {
-        const p = points[ps[0]?.dataIndex ?? 0];
-        if (!p) return '';
-        return (
-          `<div class="fw-bold mb-1">Epoch ${p.epoch}${p.inProgress ? ' (so far)' : ''}</div>` +
-          `Agave <b>${pct(p.agave)}</b> · Firedancer <b>${pct(p.firedancer)}</b>` +
-          (p.other > 0.0005 ? ` · other ${pct(p.other)}` : '')
-        );
-      }
-    },
-    xAxis: {
-      type: 'category',
-      boundaryGap: false,
-      data: points.map(p => `${p.epoch}${p.inProgress ? ' (now)' : ''}`),
-      axisLabel: {
-        color: getThemeColor('tertiary-color'),
-        fontSize: 10,
-        // Every other epoch, counted back from the last: "now" stays labeled.
-        // About six labels whatever the span, counted back from the latest.
-        interval: (i: number) =>
-          (points.length - 1 - i) %
-            Math.max(1, Math.ceil(points.length / 6)) ===
-          0
-      },
-      axisTick: { show: false }
-    },
-    yAxis: {
-      type: 'value',
-      min: 0,
-      max: 1,
-      interval: 0.25,
-      axisLabel: {
-        color: getThemeColor('tertiary-color'),
-        fontSize: 10,
-        formatter: (v: number) => `${Math.round(v * 100)}%`
-      },
-      splitLine: { lineStyle: { color: getThemeColor('border-color') } }
-    },
-    series: [
-      area('Agave', primary, 'agave'),
-      area('Firedancer', firedancer, 'firedancer'),
-      area('Other', getThemeColor('quaternary-color'), 'other')
-    ]
-  };
   return (
     <SectionCard
       title="Client Diversity"
@@ -219,12 +244,7 @@ const ClientDiversityCard = ({ compact = false }: { compact?: boolean }) => {
           Firedancer {pct(latest.firedancer)}
         </span>
       </div>
-      <ReactEChartsCore
-        echarts={echarts}
-        option={noPointer(option)}
-        notMerge
-        style={{ height: compact ? 125 : 160, width: '100%' }}
-      />
+      <DiversityChart points={points} compact={compact} />
     </SectionCard>
   );
 };
