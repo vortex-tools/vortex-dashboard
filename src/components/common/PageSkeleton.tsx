@@ -554,9 +554,6 @@ export const SKELETON = {
   page: [{ stats: 4 }, [half(300), half(300)], [full(400)]]
 } satisfies Record<string, SkeletonRow[]>;
 
-/** A stake pool page's layout, by its name: SFDP's, Marinade's (with its
- *  auction) or a stake pool's. On staging, a pool with a token has its Top
- *  Holders card below the validators. */
 /** Pools with no SPL pool token, so no Top Holders. */
 const NO_HOLDERS = new Set([
   'sfdp',
@@ -569,6 +566,9 @@ const NO_HOLDERS = new Set([
  *  some of their own). */
 const UNDIRECTED_FIRST = new Set(['jitosol', 'vsol', 'jsol', 'bsol']);
 
+/** A stake pool page's layout, by its name: SFDP's, Marinade's (with its
+ *  auction) or a stake pool's. On staging, a pool with a token has its Top
+ *  Holders card below the validators. */
 export const poolSkeletonFor = (name: string): SkeletonRow[] => {
   const n = name.toLowerCase();
   const rows =
