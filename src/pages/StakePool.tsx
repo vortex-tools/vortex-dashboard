@@ -2,6 +2,8 @@ import { noPointer } from 'helpers/echart-utils';
 import Badge from 'components/base/Badge';
 import { NextEpochChange } from 'components/validator/DelegatorsCards';
 import BackLink from 'components/common/BackLink';
+import PoolHolders from 'components/pools/PoolHolders';
+import { IS_STAGING } from 'helpers/apiEndpoint';
 import { ColumnDef } from '@tanstack/react-table';
 import ReactEChartsCore from 'echarts-for-react/lib/core';
 import { BarChart, LineChart } from 'echarts/charts';
@@ -1518,6 +1520,11 @@ const StakePool = () => {
                 ))}
             </dl>
           </SectionCard>
+        )}
+
+        {/* Staging only, for Justin to judge (2026-12-06). */}
+        {IS_STAGING && data.holders && data.holders.top.length > 0 && (
+          <PoolHolders holders={data.holders} symbol={data.name} />
         )}
 
         <Row className="g-3">

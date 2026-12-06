@@ -3178,6 +3178,42 @@ const poolFeesSchema = z
   .catch(null);
 export type PoolFees = z.infer<typeof poolFeesSchema>;
 
+// Who holds a pool's token in the epoch (the pool account read every
+// ~6 h): its 20 largest owners, never named. Staging only for now.
+const poolHoldersSchema = z
+  .object({
+    epoch: z.number(),
+    mint: z.string().nullable().catch(null),
+    readAt: z.number().nullable().catch(null),
+    poolTokenSupply: z.number().nullable().catch(null),
+    totalLamports: z.number().nullable().catch(null),
+    epochFeeBps: z.number().nullable().catch(null),
+    // After the pool's fee, vs the epoch before (null the first epoch).
+    epochYield: z.number().nullable().catch(null),
+    apyEstimate: z.number().nullable().catch(null),
+    top: z
+      .array(
+        z.object({
+          owner: z.string(),
+          kind: z.string().catch('unknown'),
+          // The owner's owning program (a vault, AMM or multisig).
+          program: z.string().nullable().catch(null),
+          tokenAccounts: z.number().catch(1),
+          lamports: z.number().catch(0),
+          share: z.number().catch(0),
+          epochReward: z.number().nullable().catch(null),
+          epochFeePaid: z.number().nullable().catch(null)
+        })
+      )
+      .catch([]),
+    topShare: z.number().nullable().catch(null),
+    othersShare: z.number().nullable().catch(null)
+  })
+  .nullable()
+  .optional()
+  .catch(null);
+export type PoolHolders = NonNullable<z.infer<typeof poolHoldersSchema>>;
+
 // Who stake pools, Marinade and SFDP delegate to, per completed epoch,
 // from Jito's stake-meta file (pools by name, Marinade's two authorities
 // merged; SFDP by its stake authority). Effective stake, lamports.
@@ -3362,6 +3398,7 @@ export const poolDetailSchema = z.object({
   stake: z.number().catch(0),
   top10Share: z.number().nullable().catch(null),
   fees: poolFeesSchema,
+  holders: poolHoldersSchema,
   // Marinade's auction run that allocated the epoch (both its pools).
   auctionRun: z
     .object({
