@@ -18,6 +18,10 @@ interface Directed {
   /** Of stewardSelected, what leaves at this epoch's end because the
    *  directed stake fell (the epoch in progress only). */
   draining?: number | null;
+  /** The part of its stake direction placed in the epoch, and the
+   *  direction recorded for the next epoch (/pool rows). */
+  directedActive?: number | null;
+  directedNext?: number | null;
 }
 
 /** Who chose a source's stake: the pool's holders (a holder's ticket,
@@ -163,6 +167,23 @@ const ATTRIBUTION: Record<string, string> = {
 };
 
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
+
+/** Its directed stake in the epoch: the API's directedActive, else the
+ *  direction as recorded plus what's draining (stake a fallen direction
+ *  put there, leaving at the epoch's end). */
+export const directedNow = (v: Directed) =>
+  v.directedActive ?? directedTotal(v) + drainingOf(v);
+
+/** The direction recorded for the next epoch, where it differs from the
+ *  epoch's own (by over 0.5%: rounding between staked and target
+ *  figures isn't a change); else null. */
+export const directedNextChange = (v: Directed) => {
+  if (v.directedActive == null || v.directedNext == null) return null;
+  const now = v.directedActive;
+  return Math.abs(v.directedNext - now) > Math.max(now, v.directedNext) * 0.005
+    ? v.directedNext
+    : null;
+};
 
 /** Stake its direction no longer covers, leaving at this epoch's end. */
 export const drainingOf = (v: Directed) => Math.max(0, v.draining ?? 0);

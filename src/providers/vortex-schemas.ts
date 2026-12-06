@@ -3446,6 +3446,12 @@ export const poolDetailSchema = z.object({
         // (a ticket reduced). Undirected stake that stays is
         // stewardSelected - draining. null for a completed epoch.
         draining: z.number().nullable().optional().catch(null),
+        // Directed stake by epoch, one meaning for every source kind:
+        // active = the part of `stake` placed by direction in the epoch
+        // (capped to it); next = the direction recorded now for the next
+        // epoch (null where the source has none yet). null where unknown.
+        directedActive: z.number().nullable().optional().catch(null),
+        directedNext: z.number().nullable().optional().catch(null),
         // The facts behind it, one per source: a holder's (or a
         // protocol's) ticket, an admin-set target, the pool's own
         // validator, a gauge vote, matching - with curated context.

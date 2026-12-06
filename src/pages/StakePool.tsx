@@ -38,7 +38,8 @@ import {
   choosersLine,
   directedBy,
   directedDetail,
-  drainingOf,
+  directedNextChange,
+  directedNow,
   directedTotal,
   onlyHolders,
   poolDirectedBy,
@@ -391,9 +392,37 @@ const columns = (
         {
           id: 'directed',
           header: 'Directed',
-          accessorFn: (v: Validator) => directedTotal(v),
+          accessorFn: (v: Validator) => directedNow(v),
           cell: ({ row: { original: v } }: { row: { original: Validator } }) =>
-            directedTotal(v) ? (
+            v.directedActive != null ? (
+              // By epoch: what direction placed here now, and the next
+              // epoch's direction when it differs.
+              <span
+                title={[
+                  `Directed this epoch: ${compactSol(v.directedActive)}`,
+                  v.directedNext != null &&
+                    `Recorded for next epoch: ${compactSol(v.directedNext)}`,
+                  directedDetail(v) &&
+                    `\nThe direction as recorded now:\n${directedDetail(v)}`
+                ]
+                  .filter(Boolean)
+                  .join('\n')}
+              >
+                {v.directedActive ? (
+                  compactSol(v.directedActive)
+                ) : (
+                  <span className="text-body-quaternary">—</span>
+                )}
+                {directedNextChange(v) != null && (
+                  <span
+                    className="fs-10 d-block lh-1 text-body-tertiary text-nowrap"
+                    title="The direction recorded for the next epoch: the pool's stake here moves toward it at this epoch's end"
+                  >
+                    → {compactSol(directedNextChange(v) as number)} next epoch
+                  </span>
+                )}
+              </span>
+            ) : directedTotal(v) ? (
               <span title={directedDetail(v)}>
                 {compactSol(directedTotal(v))}
                 {/* The previous epoch's figure counts holders only. */}
@@ -930,7 +959,9 @@ const StakePool = () => {
   const showAuction = !!data?.validators.some(v => v.auction);
   // Only where some of it is (JitoSOL's directed sources are all the
   // pool's or a protocol's).
-  const showDirected = !!data?.validators.some(v => directedTotal(v) > 0);
+  const showDirected = !!data?.validators.some(
+    v => directedNow(v) > 0 || (v.directedNext ?? 0) > 0
+  );
   // Epochs a year at the epoch's observed length, for an annual yield.
   const progress = context?.currentEpochState.progress;
   const epochsPerYear =
@@ -968,18 +999,17 @@ const StakePool = () => {
       };
     };
     return {
-      // A remainder under 1% of its stake is the directed figure's
-      // rounding (bought or targeted vs what's actually delegated), not
-      // stake the pool chose.
-      // Less what's draining: undirected stake leaving because the
-      // validator's direction fell isn't the pool's choice.
+      // Its stake less what direction placed there in the epoch. A
+      // remainder under 1% of its stake is the directed figure's rounding
+      // (bought or targeted vs what's actually delegated), not stake the
+      // pool chose.
       undirected: part(v => {
-        const rest = v.stake - directedTotal(v) - drainingOf(v);
+        const rest = v.stake - directedNow(v);
         return rest < v.stake * 0.01 ? 0 : rest;
       }),
-      // Draining counts here: directed stake on its way out (the
-      // direction fell; Next Epoch Change shows it leaving).
-      directed: part(v => Math.min(v.stake, directedTotal(v) + drainingOf(v)))
+      // Directed in the epoch, stake on its way out included (Next
+      // Epoch Change shows it leaving).
+      directed: part(v => Math.min(v.stake, directedNow(v)))
     };
   }, [validators]);
   const distView: DistView =
