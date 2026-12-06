@@ -25,13 +25,8 @@ const KIND: Record<string, { bg: BadgeBg; label: string; meaning: string }> = {
   program: {
     bg: 'info',
     label: 'Program',
-    meaning: 'A program holds it: a lending market, a DEX pool, a vault'
-  },
-  pda: {
-    bg: 'info',
-    label: 'PDA',
     meaning:
-      "A program-derived address (a program's authority) whose program isn't identified"
+      'A program holds it (a lending market, a DEX pool, a vault): the owner is an address the program controls'
   },
   unknown: {
     bg: 'warning',
@@ -51,9 +46,13 @@ const CATEGORY: Record<string, string> = {
   vault: 'vault',
   lock: 'token lock',
   bridge: 'bridge',
-  limitOrder: 'limit orders',
-  tokenAccount: 'token account'
+  limitOrder: 'limit orders'
 };
+
+/** The program's name, where it says something: not for a token
+ *  account that owns itself (its deriving program isn't known). */
+const programName = (h: Holders['top'][number]) =>
+  h.programCategory === 'tokenAccount' ? null : h.programLabel;
 
 const END = { className: 'text-end text-nowrap' };
 
@@ -120,7 +119,11 @@ const PoolHolders = ({
         </thead>
         <tbody>
           {shown.map((h, i) => {
-            const kind = KIND[h.kind] ?? KIND.unknown;
+            // A pda is a program's too: one Program badge, named when
+            // the program is known.
+            const kind =
+              KIND[h.kind === 'pda' ? 'program' : h.kind] ?? KIND.unknown;
+            const label = programName(h);
             return (
               <tr key={h.owner}>
                 <td className="text-body-tertiary">{i + 1}</td>
@@ -143,15 +146,17 @@ const PoolHolders = ({
                   <Badge
                     bg={kind.bg}
                     title={
-                      h.program
+                      label && h.program
                         ? `${kind.meaning}. Program ${h.program}`
-                        : kind.meaning
+                        : kind === KIND.program
+                          ? `${kind.meaning}. Which program isn't identified.`
+                          : kind.meaning
                     }
                   >
                     {kind.label}
                   </Badge>
                   {/* The program, named where the API knows it. */}
-                  {h.programLabel && h.program && (
+                  {label && h.program && (
                     <a
                       href={explorerAddress(h.program, isTestnet)}
                       target="_blank"
@@ -159,10 +164,10 @@ const PoolHolders = ({
                       className="ms-2"
                       title={`Program ${h.program}`}
                     >
-                      {h.programLabel}
+                      {label}
                     </a>
                   )}
-                  {h.programLabel && h.programCategory && (
+                  {label && h.programCategory && (
                     <span className="ms-1 text-body-tertiary fs-10">
                       {CATEGORY[h.programCategory] ?? h.programCategory}
                     </span>
