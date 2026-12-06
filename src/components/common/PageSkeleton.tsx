@@ -1,3 +1,4 @@
+import { IS_STAGING } from 'helpers/apiEndpoint';
 import ChartSkeleton from 'components/common/ChartSkeleton';
 import { Col, Row } from 'react-bootstrap';
 
@@ -554,14 +555,42 @@ export const SKELETON = {
 } satisfies Record<string, SkeletonRow[]>;
 
 /** A stake pool page's layout, by its name: SFDP's, Marinade's (with its
- *  auction) or a stake pool's. */
-export const poolSkeletonFor = (name: string): SkeletonRow[] =>
-  name.toUpperCase() === 'SFDP'
-    ? SKELETON.poolSfdp
-    : name.toLowerCase() === 'msol'
-      ? SKELETON.poolMarinade
-      : name.toLowerCase() === 'marinade native'
-        ? SKELETON.poolMarinadeNative
-        : SKELETON.pool;
+ *  auction) or a stake pool's. On staging, a pool with a token has its Top
+ *  Holders card above the charts. */
+/** Pools with no SPL pool token, so no Top Holders. */
+const NO_HOLDERS = new Set([
+  'sfdp',
+  'msol',
+  'marinade native',
+  'marinade select'
+]);
+
+/** Pools whose Distribution opens on Undirected (directed stake, and
+ *  some of their own). */
+const UNDIRECTED_FIRST = new Set(['jitosol', 'vsol', 'jsol', 'bsol']);
+
+export const poolSkeletonFor = (name: string): SkeletonRow[] => {
+  const n = name.toLowerCase();
+  const rows =
+    n === 'sfdp'
+      ? SKELETON.poolSfdp
+      : n === 'msol'
+        ? SKELETON.poolMarinade
+        : n === 'marinade native'
+          ? SKELETON.poolMarinadeNative
+          : SKELETON.pool;
+  const charts = rows.length - 3;
+  // Distribution and Over Time open on Undirected where the pool has its
+  // own and directed stake: a line above the chart.
+  const chartRow = UNDIRECTED_FIRST.has(n)
+    ? [half(328, 'chart'), half(328, 'chart')]
+    : rows[charts];
+  return [
+    ...rows.slice(0, charts),
+    ...(IS_STAGING && !NO_HOLDERS.has(n) ? [[full(437, 'table')]] : []),
+    chartRow,
+    ...rows.slice(charts + 1)
+  ];
+};
 
 export default PageSkeleton;
