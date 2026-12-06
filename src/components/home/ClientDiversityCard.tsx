@@ -8,6 +8,7 @@ import SectionCard from 'components/common/SectionCard';
 import { useAppContext } from 'providers/AppProvider';
 import { VortexDataContext } from 'providers/VortexDataProvider';
 import { API_ENDPOINT } from 'helpers/apiEndpoint';
+import { getJson } from 'helpers/http';
 import { memo, useContext, useEffect, useMemo, useState } from 'react';
 import { z } from 'zod';
 
@@ -59,10 +60,13 @@ const point = (
 // One request a session: the families view, or null (not served).
 let familiesRequest: Promise<Point[] | null> | null = null;
 const loadFamilies = () =>
-  (familiesRequest ??= fetch(
-    `${API_ENDPOINT}/cluster/versions?view=families&epochs=${EPOCHS}`
-  )
-    .then(r => (r.ok ? r.json() : null))
+  // getJson: it takes the request index.html started for Home. An API
+  // without the view (400) falls back below.
+  (familiesRequest ??= getJson(`${API_ENDPOINT}/cluster/versions`, {
+    view: 'families',
+    epochs: EPOCHS
+  })
+    .catch(() => null)
     .then(j =>
       j
         ? familiesSchema

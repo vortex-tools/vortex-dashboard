@@ -1,4 +1,5 @@
 import { API_ENDPOINT } from 'helpers/apiEndpoint';
+import { getJson } from 'helpers/http';
 import { ValidatorGeo, validatorGeoSchema } from 'providers/vortex-schemas';
 import { useEffect, useState } from 'react';
 
@@ -15,22 +16,19 @@ const load = (epoch: number | null) => {
   const key = epoch == null ? 'now' : String(epoch);
   let p = cache.get(key);
   if (!p) {
-    p = fetch(
-      `${API_ENDPOINT}/validators/geo${epoch == null ? '' : `?epoch=${epoch}`}`
-    )
-      .then(r => (r.ok ? r.json() : Promise.reject(r.status)))
-      .then(j => {
-        const parsed = validatorGeoSchema.parse(j);
-        return {
-          byNode: new Map(parsed.validators.map(x => [x.nodeAddress, x])),
-          // Older APIs ignore ?epoch and say nothing: today's geography.
-          source:
-            epoch != null && parsed.geography?.source === 'epoch'
-              ? ('epoch' as const)
-              : ('current' as const),
-          edition: parsed.geography?.edition ?? null
-        };
-      });
+    // getJson: it takes a request index.html started for the page.
+    p = getJson(`${API_ENDPOINT}/validators/geo`, { epoch }).then(j => {
+      const parsed = validatorGeoSchema.parse(j);
+      return {
+        byNode: new Map(parsed.validators.map(x => [x.nodeAddress, x])),
+        // Older APIs ignore ?epoch and say nothing: today's geography.
+        source:
+          epoch != null && parsed.geography?.source === 'epoch'
+            ? ('epoch' as const)
+            : ('current' as const),
+        edition: parsed.geography?.edition ?? null
+      };
+    });
     p.catch(() => cache.delete(key)); // let a later mount retry
     cache.set(key, p);
   }

@@ -1,4 +1,5 @@
 import { API_ENDPOINT } from 'helpers/apiEndpoint';
+import { takeEarly } from 'helpers/earlyFetch';
 import useLiveRefresh from 'hooks/useLiveRefresh';
 import { LiveConsensus, liveConsensusSchema } from 'providers/vortex-schemas';
 import { useCallback, useEffect, useState } from 'react';
@@ -16,7 +17,9 @@ const useLiveConsensus = (limit = 32): LiveConsensus | null => {
   const [live, setLive] = useState<LiveConsensus | null>(null);
   const load = useCallback(async () => {
     try {
-      const res = await fetch(`${API_ENDPOINT}/consensus/live?limit=${limit}`);
+      const url = `${API_ENDPOINT}/consensus/live?limit=${limit}`;
+      // The first read takes the one index.html started for the page.
+      const res = await (takeEarly(url) ?? fetch(url));
       if (!res.ok) return;
       setLive(liveConsensusSchema.parse(await res.json()));
     } catch {

@@ -65,7 +65,7 @@ const load = () =>
     try {
       // The first read takes the one index.html started.
       const res = await (
-        takeEarly('/epochs/current') ??
+        takeEarly(`${API_ENDPOINT}/epochs/current`) ??
         fetch(`${API_ENDPOINT}/epochs/current`, {
           signal: AbortSignal.timeout(5_000)
         })

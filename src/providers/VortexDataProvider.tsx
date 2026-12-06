@@ -10,6 +10,11 @@ import React, {
 } from 'react';
 import { API_ENDPOINT } from 'helpers/apiEndpoint';
 import { fetchEpochCurrent } from 'hooks/useIngestion';
+import {
+  directoryCacheKey,
+  epochCacheKey,
+  predictEpoch
+} from 'helpers/earlyRequests';
 import { MIN_LEADER_SLOTS, PRODUCER_SORT } from 'helpers/consensusBoards';
 import { getJson } from 'helpers/http';
 import {
@@ -1154,33 +1159,12 @@ interface CurrentEpochState {
  * Epochs roll about daily, so the epoch is predicted from the saved
  * estimated end and slot time - and not at all near a boundary.
  */
-const EPOCH_CACHE_KEY = `vx-epoch-current:${API_ENDPOINT}`;
-const BOUNDARY_MARGIN_S = 120;
+const EPOCH_CACHE_KEY = epochCacheKey(API_ENDPOINT);
 type SavedEpoch = {
   epoch: number;
   cluster: string | null;
   alpenglow: AlpenglowStatus | null;
   progress: EpochProgress | null;
-};
-export const predictEpoch = (
-  saved: SavedEpoch,
-  nowS: number
-): number | null => {
-  const p = saved.progress;
-  if (!p?.estimatedEndTime || !p.slotSeconds) return null;
-  const length = p.slotsInEpoch * p.slotSeconds;
-  if (!(length > 0)) return null;
-  // The estimate drifts with slot time: widen the margin with its age.
-  const margin =
-    BOUNDARY_MARGIN_S + 0.02 * Math.max(0, nowS - (p.readAt ?? nowS));
-  const since = nowS - p.estimatedEndTime;
-  const passed = since < 0 ? 0 : 1 + Math.floor(since / length);
-  if (passed > 3) return null;
-  // Distance to the nearest epoch boundary.
-  const toEnd = p.estimatedEndTime + passed * length - nowS;
-  const fromStart = length - toEnd;
-  if (Math.min(toEnd, fromStart) < margin) return null;
-  return saved.epoch + passed;
 };
 const readPredicted = (): SavedEpoch | null => {
   try {
@@ -1289,7 +1273,7 @@ export interface ValidatorDirectoryState {
 /** The directory saved per API: names and address resolution at once on
  *  the next visit, while the fresh copy loads (isLoading stays true until
  *  it does, so an address the saved copy lacks still waits for it). */
-const DIRECTORY_CACHE_KEY = `vx-validators:${API_ENDPOINT}`;
+const DIRECTORY_CACHE_KEY = directoryCacheKey(API_ENDPOINT);
 const readSavedDirectory = (): Validator[] | null => {
   try {
     const raw = localStorage.getItem(DIRECTORY_CACHE_KEY);

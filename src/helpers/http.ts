@@ -1,3 +1,5 @@
+import { takeEarly } from 'helpers/earlyFetch';
+
 /**
  * GET a JSON endpoint with fetch: the query from `params` (null /
  * undefined left out, arrays joined with commas - the API's
@@ -15,18 +17,27 @@ export class HttpError extends Error {
   }
 }
 
+const urlOf = (url: string, params: Record<string, unknown>) => {
+  const u = new URL(url);
+  for (const [k, v] of Object.entries(params))
+    if (v != null)
+      u.searchParams.set(k, Array.isArray(v) ? v.join(',') : String(v));
+  return u;
+};
+
 export const getJson = async (
   url: string,
   params: Record<string, unknown> = {},
   timeoutMs = 15_000
 ): Promise<unknown> => {
-  const u = new URL(url);
-  for (const [k, v] of Object.entries(params))
-    if (v != null)
-      u.searchParams.set(k, Array.isArray(v) ? v.join(',') : String(v));
+  const u = urlOf(url, params);
+  // Started by index.html for this page (helpers/earlyRequests)? Take
+  // it; failed early (offline, a timeout), ask again as if it hadn't run.
+  const started = takeEarly(u);
+  let res: Response | null = started ? await started.catch(() => null) : null;
   // A network error (TypeError) or the timeout (TimeoutError) throws as
   // is: apiHealth reads both as unreachable.
-  const res = await fetch(u, { signal: AbortSignal.timeout(timeoutMs) });
+  res ??= await fetch(u, { signal: AbortSignal.timeout(timeoutMs) });
   if (!res.ok) {
     let data: unknown = null;
     try {

@@ -1,4 +1,5 @@
 import { API_ENDPOINT } from 'helpers/apiEndpoint';
+import { takeEarly } from 'helpers/earlyFetch';
 import { z } from 'zod';
 import { useEffect, useState } from 'react';
 
@@ -47,10 +48,10 @@ const startPoll = () => {
       const params = new URLSearchParams({ slots: String(KEEP) });
       if (after != null) params.set('afterSlot', String(after));
       try {
-        const res = await fetch(
-          `${API_ENDPOINT}/cluster/blocks/recent?${params}`,
-          { signal: AbortSignal.timeout(10_000) }
-        );
+        const url = `${API_ENDPOINT}/cluster/blocks/recent?${params}`;
+        // The first poll takes the one index.html started for Home.
+        const res = await (takeEarly(url) ??
+          fetch(url, { signal: AbortSignal.timeout(10_000) }));
         if (res.status === 404) next = ABSENT_RETRY_MS;
         else if (res.ok) {
           const { blocks: got } = recentBlocksSchema.parse(await res.json());

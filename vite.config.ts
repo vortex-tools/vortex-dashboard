@@ -1,4 +1,4 @@
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig, loadEnv, transformWithEsbuild } from 'vite';
 import react from '@vitejs/plugin-react';
 import tsconfigPaths from 'vite-tsconfig-paths';
 import type { Plugin as PostcssPlugin, Rule } from 'postcss';
@@ -90,31 +90,45 @@ const buildStamp = (sha: string): Plugin => {
 };
 
 /**
- * Starts the first API request from the HTML head, before the app's
+ * Starts the page's API requests from the HTML head, before the app's
  * scripts have downloaded: a preconnect to the API (DNS + TLS while the
- * bundle loads) and /epochs/current, which everything on the first page
- * waits for. The app takes that response (hooks/useIngestion via
- * helpers/earlyFetch) instead of asking again. Skipped on staging when
- * the API selector has picked another API (the app then asks it itself).
+ * bundle loads), /epochs/current and /validators (every page waits for
+ * them) and the page's own main requests (src/helpers/earlyRequests,
+ * compiled into the inline script). The app takes those responses
+ * (helpers/earlyFetch, from getJson and hooks/useIngestion) instead of
+ * asking again. Skipped on staging when the API selector has picked
+ * another API than the build's (the app then asks it itself).
  */
 const earlyApi = (api: string, staging: boolean): Plugin => ({
   name: 'vx-early-api',
-  transformIndexHtml: html =>
-    html.replace(
+  transformIndexHtml: async html => {
+    const { code } = await transformWithEsbuild(
+      readFileSync('src/helpers/earlyRequests.ts', 'utf8'),
+      'earlyRequests.ts',
+      {
+        loader: 'ts',
+        format: 'iife',
+        globalName: 'vxEarlyRequests',
+        minify: true,
+        target: 'es2019'
+      }
+    );
+    return html.replace(
       '<title>',
       `<link rel="preconnect" href="${new URL(api).origin}" crossorigin />
     <script>
       (function () {
         try {
-          if (${staging} && localStorage.getItem('vx-api-endpoint')) return;
+          var picked = ${staging} && localStorage.getItem('vx-api-endpoint');
+          if (picked && picked !== ${JSON.stringify(api)}) return;
+          ${code.trim()}
+          vxEarlyRequests.startEarlyRequests(${JSON.stringify(api)});
         } catch (_) {}
-        var p = fetch(${JSON.stringify(api)} + '/epochs/current');
-        p.catch(function () {});
-        window.vxEarly = { '/epochs/current': p, at: Date.now() };
       })();
     </script>
     <title>`
-    )
+    );
+  }
 });
 
 export default defineConfig(({ mode }) => {

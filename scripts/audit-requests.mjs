@@ -20,6 +20,8 @@ import { chromium } from 'playwright';
 const MAX_REQUESTS = 16;
 const MAX_SAME = 4;
 const SETTLE_MS = 8000;
+// Early requests (helpers/earlyRequests) the page never took are wasted:
+// flagged. AUDIT_WARM=1 audits as a returning visitor (see below).
 // Requests started this long after load are polling (live pages): listed
 // apart, not counted against the budget.
 const LOAD_MS = 3000;
@@ -97,10 +99,32 @@ for (const path of pages) {
       r.abort().catch(() => {});
     }
   });
+  // AUDIT_WARM=1: a returning visitor (the saved epoch and directory),
+  // so a validator page starts its own requests from index.html too.
+  if (process.env.AUDIT_WARM) {
+    const w = await ctx.newPage();
+    await w.goto(BASE + '/', { waitUntil: 'domcontentloaded' }).catch(() => {});
+    await w.waitForTimeout(4000);
+    await w.close();
+    reqs.length = 0;
+  }
   const p = await ctx.newPage();
+  const t1 = Date.now();
   await p.goto(BASE + path, { waitUntil: 'domcontentloaded' }).catch(() => {});
   await p.waitForTimeout(SETTLE_MS);
+  // Requests index.html started for the page (helpers/earlyRequests) that
+  // it never took: wasted, the page's list there is out of date.
+  const unusedEarly = await p
+    .evaluate(() => {
+      const e = window.vxEarly;
+      return e?.reqs ? Object.keys(e.reqs).filter(k => e.reqs[k]) : [];
+    })
+    .catch(() => []);
   await ctx.close();
+  for (const r of reqs) {
+    r.start -= t1 - t0;
+    if (r.end != null) r.end -= t1 - t0;
+  }
 
   const polls = reqs.filter(r => r.start > LOAD_MS);
   const load = reqs.filter(r => r.start <= LOAD_MS);
@@ -131,7 +155,9 @@ for (const path of pages) {
     counted > MAX_REQUESTS && `${load.length} requests`,
     ...fanout.map(([k, n]) => `${n}x ${k}`),
     dups.length &&
-      `${dups.length} duplicate(s): ${[...new Set(dups)].join(' ')}`
+      `${dups.length} duplicate(s): ${[...new Set(dups)].join(' ')}`,
+    unusedEarly.length &&
+      `early request(s) never used: ${unusedEarly.map(k => new URL(k).pathname + new URL(k).search).join(' ')}`
   ].filter(Boolean);
   if (problems.length) bad++;
   console.log(
