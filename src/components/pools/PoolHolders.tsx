@@ -25,13 +25,34 @@ const KIND: Record<string, { bg: BadgeBg; label: string; meaning: string }> = {
   program: {
     bg: 'info',
     label: 'Program',
-    meaning: 'A program-owned account: a vault, an AMM pool or a multisig'
+    meaning: 'A program holds it: a lending market, a DEX pool, a vault'
+  },
+  pda: {
+    bg: 'info',
+    label: 'PDA',
+    meaning:
+      "A program-derived address (a program's authority) whose program isn't identified"
   },
   unknown: {
     bg: 'warning',
     label: 'Unknown',
     meaning: 'Its owner could not be classified'
   }
+};
+
+/** The API's program categories, as shown. */
+const CATEGORY: Record<string, string> = {
+  lending: 'lending',
+  dex: 'DEX',
+  lstPool: 'LST pool',
+  lstProgram: 'LST program',
+  restaking: 'restaking',
+  yield: 'yield',
+  vault: 'vault',
+  lock: 'token lock',
+  bridge: 'bridge',
+  limitOrder: 'limit orders',
+  tokenAccount: 'token account'
 };
 
 const END = { className: 'text-end text-nowrap' };
@@ -58,7 +79,7 @@ const PoolHolders = ({
     <SectionCard
       title="Top Holders"
       icon="users"
-      info={`Who holds ${symbol}: the token's ${top.length} largest owners (all of each owner's token accounts together), by share of the supply, as read at the epoch's last read. Owners are addresses only. Epoch reward: its share of the pool's yield over the epoch, after the pool's fee; Fee paid: the pool's fee on that reward.`}
+      info={`Who holds ${symbol}: the token's ${top.length} largest owners (all of each owner's token accounts together), by share of the supply, as read at the epoch's last read. Owners are addresses only; where one is a program's (a lending market, a DEX pool, a vault), the program is named. Epoch reward: its share of the pool's yield over the epoch, after the pool's fee; Fee paid: the pool's fee on that reward.`}
     >
       <p className="fs-9 mb-2">
         {holders.topShare != null && (
@@ -90,7 +111,7 @@ const PoolHolders = ({
           <tr>
             <th>#</th>
             <th>Owner</th>
-            <th>Kind</th>
+            <th>Held by</th>
             <th style={{ minWidth: 140 }}>Share</th>
             <th {...END}>SOL</th>
             {anyReward && <th {...END}>Epoch reward</th>}
@@ -118,17 +139,34 @@ const PoolHolders = ({
                     {short(h.owner)}
                   </a>
                 </td>
-                <td>
+                <td className="text-nowrap">
                   <Badge
                     bg={kind.bg}
                     title={
                       h.program
-                        ? `${kind.meaning}, owned by program ${h.program}`
+                        ? `${kind.meaning}. Program ${h.program}`
                         : kind.meaning
                     }
                   >
                     {kind.label}
                   </Badge>
+                  {/* The program, named where the API knows it. */}
+                  {h.programLabel && h.program && (
+                    <a
+                      href={explorerAddress(h.program, isTestnet)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="ms-2"
+                      title={`Program ${h.program}`}
+                    >
+                      {h.programLabel}
+                    </a>
+                  )}
+                  {h.programLabel && h.programCategory && (
+                    <span className="ms-1 text-body-tertiary fs-10">
+                      {CATEGORY[h.programCategory] ?? h.programCategory}
+                    </span>
+                  )}
                 </td>
                 <td>
                   <div className="d-flex align-items-center gap-2">

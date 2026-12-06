@@ -3198,6 +3198,11 @@ const poolHoldersSchema = z
           kind: z.string().catch('unknown'),
           // The owner's owning program (a vault, AMM or multisig).
           program: z.string().nullable().catch(null),
+          // Curated: the program's name and what it is (lending, dex,
+          // lstPool, restaking, vault, tokenAccount, ...). Owners
+          // themselves are never named.
+          programLabel: z.string().nullable().optional().catch(null),
+          programCategory: z.string().nullable().optional().catch(null),
           tokenAccounts: z.number().catch(1),
           lamports: z.number().catch(0),
           share: z.number().catch(0),
