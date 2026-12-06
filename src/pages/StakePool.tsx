@@ -1569,11 +1569,6 @@ const StakePool = () => {
           </SectionCard>
         )}
 
-        {/* Staging only, for Justin to judge (2026-12-06). */}
-        {IS_STAGING && data.holders && data.holders.top.length > 0 && (
-          <PoolHolders holders={data.holders} symbol={data.name} />
-        )}
-
         <Row className="g-3">
           <Col xs={12} lg={6}>
             <SectionCard
@@ -1874,6 +1869,12 @@ const StakePool = () => {
             <AdvanceTableFooter viewAll={false} />
           </AdvanceTableProvider>
         </SectionCard>
+
+        {/* Staging only, for Justin to judge (2026-12-06); below the
+            validators (Justin). */}
+        {IS_STAGING && data.holders && data.holders.top.length > 0 && (
+          <PoolHolders holders={data.holders} symbol={data.name} />
+        )}
 
         {data.authorities.length > 0 && (
           <SectionCard title="Authorities" icon="key">

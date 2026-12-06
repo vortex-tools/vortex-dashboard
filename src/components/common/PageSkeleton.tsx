@@ -556,7 +556,7 @@ export const SKELETON = {
 
 /** A stake pool page's layout, by its name: SFDP's, Marinade's (with its
  *  auction) or a stake pool's. On staging, a pool with a token has its Top
- *  Holders card above the charts. */
+ *  Holders card below the validators. */
 /** Pools with no SPL pool token, so no Top Holders. */
 const NO_HOLDERS = new Set([
   'sfdp',
@@ -587,9 +587,9 @@ export const poolSkeletonFor = (name: string): SkeletonRow[] => {
     : rows[charts];
   return [
     ...rows.slice(0, charts),
-    ...(IS_STAGING && !NO_HOLDERS.has(n) ? [[full(437, 'table')]] : []),
     chartRow,
-    ...rows.slice(charts + 1)
+    ...rows.slice(charts + 1),
+    ...(IS_STAGING && !NO_HOLDERS.has(n) ? [[full(437, 'table')]] : [])
   ];
 };
 
