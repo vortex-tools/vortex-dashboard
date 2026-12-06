@@ -38,6 +38,7 @@ import {
   choosersLine,
   directedBy,
   directedDetail,
+  drainingOf,
   directedTotal,
   onlyHolders,
   poolDirectedBy,
@@ -391,28 +392,44 @@ const columns = (
           id: 'directed',
           header: 'Directed',
           accessorFn: (v: Validator) => directedTotal(v),
-          cell: ({ row: { original: v } }: { row: { original: Validator } }) =>
-            directedTotal(v) ? (
-              <span title={directedDetail(v)}>
-                {compactSol(directedTotal(v))}
-                {/* The previous epoch's figure counts holders only. */}
-                {onlyHolders(v) && (
-                  <Delta
-                    now={directedTotal(v)}
-                    prev={v.directedStakePrev}
-                    format={signedSol}
-                    below
-                  />
-                )}
-              </span>
-            ) : (
-              <span
-                className="text-body-quaternary"
-                title={directedDetail(v) || undefined}
-              >
-                —
-              </span>
-            ),
+          cell: ({
+            row: { original: v }
+          }: {
+            row: { original: Validator };
+          }) => (
+            <>
+              {directedTotal(v) ? (
+                <span title={directedDetail(v)}>
+                  {compactSol(directedTotal(v))}
+                  {/* The previous epoch's figure counts holders only. */}
+                  {onlyHolders(v) && (
+                    <Delta
+                      now={directedTotal(v)}
+                      prev={v.directedStakePrev}
+                      format={signedSol}
+                      below
+                    />
+                  )}
+                </span>
+              ) : (
+                <span
+                  className="text-body-quaternary"
+                  title={directedDetail(v) || undefined}
+                >
+                  —
+                </span>
+              )}
+              {/* Undirected stake leaving because its direction fell. */}
+              {drainingOf(v) > 0 && (
+                <span
+                  className="fs-10 d-block lh-1 text-warning text-nowrap"
+                  title="Its directed stake fell since last epoch, so this much of the pool's stake here is deactivating at the epoch's end: not counted as undirected"
+                >
+                  draining {compactSol(drainingOf(v))}
+                </span>
+              )}
+            </>
+          ),
           meta: END
         } as ColumnDef<Validator>
       ]
@@ -968,8 +985,10 @@ const StakePool = () => {
       // A remainder under 1% of its stake is the directed figure's
       // rounding (bought or targeted vs what's actually delegated), not
       // stake the pool chose.
+      // Less what's draining: undirected stake leaving because the
+      // validator's direction fell isn't the pool's choice.
       undirected: part(v => {
-        const rest = v.stake - directedTotal(v);
+        const rest = v.stake - directedTotal(v) - drainingOf(v);
         return rest < v.stake * 0.01 ? 0 : rest;
       }),
       directed: part(v => Math.min(v.stake, directedTotal(v)))

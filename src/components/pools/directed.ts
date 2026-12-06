@@ -15,6 +15,9 @@ interface Directed {
     bought?: number | null;
   } | null;
   stewardSelected?: number | null;
+  /** Of stewardSelected, what leaves at this epoch's end because the
+   *  directed stake fell (the epoch in progress only). */
+  draining?: number | null;
 }
 
 /** Who chose a source's stake: the pool's holders (a holder's ticket,
@@ -161,6 +164,23 @@ const ATTRIBUTION: Record<string, string> = {
 
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 
+/** Stake its direction no longer covers, leaving at this epoch's end. */
+export const drainingOf = (v: Directed) => Math.max(0, v.draining ?? 0);
+
+/** The pool's own selection that stays (less what's draining), and the
+ *  draining part on its own line. */
+const stewardLines = (v: Directed) => {
+  const draining = drainingOf(v);
+  return [
+    v.stewardSelected != null
+      ? `Steward-selected: ${compactSol(Math.max(0, v.stewardSelected - draining))}`
+      : null,
+    draining > 0
+      ? `Draining: ${compactSol(draining)} (its directed stake fell since last epoch; this leaves at the epoch's end)`
+      : null
+  ];
+};
+
 /** A validator's pool stake by who chose it, one line per source (with
  *  its label and where the fact comes from); an admin allocation nobody
  *  has attributed is called out. Else the API's sums. */
@@ -188,9 +208,7 @@ export const directedDetail = (v: Directed) => {
           x.note ? `\n  ${x.note}` : ''
         }`;
       }),
-      v.stewardSelected != null
-        ? `Steward-selected: ${compactSol(v.stewardSelected)}`
-        : null
+      ...stewardLines(v)
     ]
       .filter(Boolean)
       .join('\n');
@@ -203,7 +221,7 @@ export const directedDetail = (v: Directed) => {
     part('Protocol ticket', b?.protocolTicket),
     part('Set by the pool', b?.protocol),
     part('Matching', b?.matching),
-    part('Steward-selected', v.stewardSelected)
+    ...stewardLines(v)
   ]
     .filter(Boolean)
     .join('\n');

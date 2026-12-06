@@ -3441,6 +3441,11 @@ export const poolDetailSchema = z.object({
           .optional()
           .catch(null),
         stewardSelected: z.number().nullable().optional().catch(null),
+        // The epoch in progress: of stewardSelected, what deactivates at
+        // its end because the directed stake fell since the epoch before
+        // (a ticket reduced). Undirected stake that stays is
+        // stewardSelected - draining. null for a completed epoch.
+        draining: z.number().nullable().optional().catch(null),
         // The facts behind it, one per source: a holder's (or a
         // protocol's) ticket, an admin-set target, the pool's own
         // validator, a gauge vote, matching - with curated context.
