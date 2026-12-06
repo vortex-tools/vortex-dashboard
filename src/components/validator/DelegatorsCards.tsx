@@ -156,16 +156,15 @@ export const NextEpochChange = ({
         .filter(Boolean)
         .join(' · ')}
     >
-      {net !== 0 && (
-        <FeatherIcon
-          icon={net > 0 ? 'trending-up' : 'trending-down'}
-          size={12}
-          // Inline on the text's baseline: the row keeps its height.
-          className={`me-1 align-baseline ${net > 0 ? 'text-success' : 'text-danger'}`}
-          aria-label={net > 0 ? 'Up' : 'Down'}
-        />
-      )}
-      {sol(Math.abs(net))}
+      {/* Signed: a change, not next epoch's stake. */}
+      <span
+        className={
+          net > 0 ? 'text-success' : net < 0 ? 'text-danger' : undefined
+        }
+      >
+        {net > 0 ? '+' : net < 0 ? '−' : ''}
+        {sol(Math.abs(net))}
+      </span>
     </span>
   );
 };

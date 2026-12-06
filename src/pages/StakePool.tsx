@@ -365,7 +365,7 @@ const columns = (
     ? [
         {
           id: 'next',
-          header: 'Next Epoch',
+          header: 'Next Epoch Change',
           accessorFn: (v: Validator) => {
             const p = pendingBy.get(v.voteKey);
             return p ? p.activating - p.deactivating : 0;
@@ -392,44 +392,28 @@ const columns = (
           id: 'directed',
           header: 'Directed',
           accessorFn: (v: Validator) => directedTotal(v),
-          cell: ({
-            row: { original: v }
-          }: {
-            row: { original: Validator };
-          }) => (
-            <>
-              {directedTotal(v) ? (
-                <span title={directedDetail(v)}>
-                  {compactSol(directedTotal(v))}
-                  {/* The previous epoch's figure counts holders only. */}
-                  {onlyHolders(v) && (
-                    <Delta
-                      now={directedTotal(v)}
-                      prev={v.directedStakePrev}
-                      format={signedSol}
-                      below
-                    />
-                  )}
-                </span>
-              ) : (
-                <span
-                  className="text-body-quaternary"
-                  title={directedDetail(v) || undefined}
-                >
-                  —
-                </span>
-              )}
-              {/* Undirected stake leaving because its direction fell. */}
-              {drainingOf(v) > 0 && (
-                <span
-                  className="fs-10 d-block lh-1 text-warning text-nowrap"
-                  title="Its directed stake fell since last epoch, so this much of the pool's stake here is deactivating at the epoch's end: not counted as undirected"
-                >
-                  draining {compactSol(drainingOf(v))}
-                </span>
-              )}
-            </>
-          ),
+          cell: ({ row: { original: v } }: { row: { original: Validator } }) =>
+            directedTotal(v) ? (
+              <span title={directedDetail(v)}>
+                {compactSol(directedTotal(v))}
+                {/* The previous epoch's figure counts holders only. */}
+                {onlyHolders(v) && (
+                  <Delta
+                    now={directedTotal(v)}
+                    prev={v.directedStakePrev}
+                    format={signedSol}
+                    below
+                  />
+                )}
+              </span>
+            ) : (
+              <span
+                className="text-body-quaternary"
+                title={directedDetail(v) || undefined}
+              >
+                —
+              </span>
+            ),
           meta: END
         } as ColumnDef<Validator>
       ]
@@ -964,7 +948,9 @@ const StakePool = () => {
   // The Distribution card's view: all its stake, only what it chose itself
   // (less every directed source, the pool's own targets too), or only the
   // directed. Each re-ranked, with shares of that part.
-  const [distView, setDistView] = useState<DistView>('all');
+  // Undirected first: the pool's own choice is what its distribution
+  // says about it (All when it has none of its own).
+  const [distPick, setDistView] = useState<DistView>('undirected');
   const distParts = useMemo(() => {
     const part = (amount: (v: Validator) => number) => {
       const rows = validators
@@ -991,14 +977,26 @@ const StakePool = () => {
         const rest = v.stake - directedTotal(v) - drainingOf(v);
         return rest < v.stake * 0.01 ? 0 : rest;
       }),
-      directed: part(v => Math.min(v.stake, directedTotal(v)))
+      // Draining counts here: directed stake on its way out (the
+      // direction fell; Next Epoch Change shows it leaving).
+      directed: part(v => Math.min(v.stake, directedTotal(v) + drainingOf(v)))
     };
   }, [validators]);
-  // The Validators card's view: all of them, or the latest epoch's adds
-  // (a filter of the table) or drops (no longer in it: their own list).
-  const [view, setView] = useState<
+  const distView: DistView =
+    distPick === 'undirected' && !distParts.undirected.total ? 'all' : distPick;
+  // The Validators card's view: all of them, only their undirected or
+  // directed stake, or the latest epoch's adds (a filter of the table) or
+  // drops (no longer in it: their own list). Undirected first, as the
+  // Distribution card; All for a pool with no directed stake (or none of
+  // its own).
+  const [viewPick, setView] = useState<
     'all' | 'undirected' | 'directed' | 'changes' | 'pending'
-  >('all');
+  >('undirected');
+  const view =
+    (viewPick === 'undirected' || viewPick === 'directed') &&
+    (!showDirected || !distParts[viewPick].total)
+      ? 'all'
+      : viewPick;
   // Undirected / Directed: each validator's row with only that part of
   // its stake, its shares of the pool and of the validator scaled to it.
   const tablePart = (part: 'undirected' | 'directed') => {
