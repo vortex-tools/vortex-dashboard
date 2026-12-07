@@ -20,6 +20,10 @@ import { Link } from 'react-router';
 const PAGE = 10;
 /** Slots in a leader window. */
 const WINDOW = 4;
+/** Row dividers: light between consecutive windows, a wider band where
+ *  the run breaks. */
+const RUN = 'var(--vx-border-color-translucent)';
+const BREAK = '4px solid var(--vx-body-highlight-bg)';
 
 const KIND: Record<Divergence, { label: string; title: string; cls: string }> =
   {
@@ -562,7 +566,15 @@ const DivergentSlotsTable = ({
             onHover?.(null);
           }}
         >
-          {shown.map(({ start, slots }) => {
+          {shown.map(({ start, slots }, i) => {
+            // Windows that follow one another (#8): a light line between
+            // them, a wider band where the run breaks.
+            const joinsAbove = shown[i - 1]?.start === start + WINDOW;
+            const joinsBelow = shown[i + 1]?.start === start - WINDOW;
+            const cellBorders = {
+              ...(i > 0 && !joinsAbove ? { borderTop: BREAK } : {}),
+              ...(joinsBelow ? { borderBottomColor: RUN } : {})
+            };
             const first = [...slots.keys()][0];
             const leader =
               infos.get(first)?.leader ?? leaderOf?.(first) ?? null;
@@ -572,7 +584,7 @@ const DivergentSlotsTable = ({
               .find(i => i?.outcome === 'block');
             return (
               <tr key={start}>
-                <td className="text-nowrap">
+                <td className="text-nowrap" style={cellBorders}>
                   <Link to={`/slot/${start}`} className="font-monospace">
                     <SlotNumber slot={start} />
                   </Link>
@@ -588,7 +600,7 @@ const DivergentSlotsTable = ({
                     ) : null;
                   })()}
                 </td>
-                <td className="text-nowrap">
+                <td className="text-nowrap" style={cellBorders}>
                   {leader ? (
                     <>
                       <ValidatorLink
@@ -613,7 +625,7 @@ const DivergentSlotsTable = ({
                     <span className="text-body-tertiary">—</span>
                   )}
                 </td>
-                <td className="text-nowrap">
+                <td className="text-nowrap" style={cellBorders}>
                   {payer ? (
                     <>
                       <ValidatorLink
@@ -645,6 +657,7 @@ const DivergentSlotsTable = ({
                     <td
                       key={n}
                       className={`text-center align-middle border-start${hoverSlot === slot ? ' bg-body-highlight' : ''}`}
+                      style={cellBorders}
                       // The hover is the cell's: its slot's path (its
                       // producer, this voter, its reward leader).
                       onMouseEnter={() => {
