@@ -375,20 +375,21 @@ const SlotPage = () => {
 
         {!isAlpenglow && page.tower && <TowerVotes tower={page.tower} />}
 
-        {/* Who the votes on this slot left out (judged by block + 8),
-            then a block's own accountability: who it left out. */}
-        {isAlpenglow && (
+        {/* In the order things happen (#7): the votes this block's
+            reward certificates left out (slot - 8's), then who the votes
+            on this slot left out (judged 8 blocks later). */}
+        {isAlpenglow && page.alpenglow?.outcome === 'block' && (
           <SlotMissingVoters
-            which="votes"
+            which="carried"
             page={page}
             byVote={byVote}
             totalStake={totalStake}
             nameOf={nameOf}
           />
         )}
-        {isAlpenglow && page.alpenglow?.outcome === 'block' && (
+        {isAlpenglow && (
           <SlotMissingVoters
-            which="carried"
+            which="votes"
             page={page}
             byVote={byVote}
             totalStake={totalStake}
