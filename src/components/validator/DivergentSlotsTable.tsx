@@ -20,7 +20,8 @@ import { Link } from 'react-router';
 const PAGE = 10;
 /** Slots in a leader window. */
 const WINDOW = 4;
-/** Where a run of consecutive windows breaks: a band between rows. */
+/** Between a run's rows, a faint line; where the run breaks, a band. */
+const IN_RUN = 'rgba(var(--vx-emphasis-color-rgb), 0.05)';
 const BREAK = '6px solid var(--vx-body-highlight-bg)';
 
 const KIND: Record<Divergence, { label: string; title: string; cls: string }> =
@@ -574,13 +575,13 @@ const DivergentSlotsTable = ({
         >
           {shown.map(({ start, slots }, i) => {
             // Windows that follow one another (#8) read as one block: one
-            // stripe for the whole run, no line inside it, and a wider
-            // band where the run breaks.
+            // stripe for the whole run, only a faint line inside it, and
+            // a wider band where the run breaks.
             const joinsAbove = shown[i - 1]?.start === start + WINDOW;
             const joinsBelow = shown[i + 1]?.start === start - WINDOW;
             const cellBorders = {
               ...(i > 0 && !joinsAbove ? { borderTop: BREAK } : {}),
-              ...(joinsBelow ? { borderBottomWidth: 0 } : {})
+              ...(joinsBelow ? { borderBottomColor: IN_RUN } : {})
             };
             const first = [...slots.keys()][0];
             const leader =
