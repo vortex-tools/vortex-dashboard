@@ -940,7 +940,8 @@ const StakePool = () => {
           shortfall: v.sfdpShortfall,
           inTransition: v.sfdpInTransition,
           eligible: v.sfdpEligible,
-          retiring: v.sfdpRetiring
+          retiring: v.sfdpRetiring,
+          retired: v.sfdpRetired
         },
         program
       );

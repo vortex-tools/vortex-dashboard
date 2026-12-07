@@ -9,6 +9,7 @@ const META: Record<SfdpMatchKind, { label: string; className: string }> = {
   withheld: { label: 'Withheld', className: 'text-warning' },
   pulled: { label: 'Pulled', className: 'text-danger' },
   retiring: { label: 'Retiring', className: 'text-body-tertiary' },
+  retired: { label: 'Retired', className: 'text-body-tertiary' },
   ineligible: { label: 'Ineligible', className: 'text-body-tertiary' }
 };
 
@@ -25,7 +26,16 @@ const MEANING: Record<SfdpMatchKind, string> = {
   ineligible:
     'Fails a program criterion (outside stake ≤ 300k SOL, inflation commission ≤ 5%, version at the minimum, data center ≤ 15% and ASN ≤ 25% of stake): no delegation is due.',
   retiring:
-    "Leaving the program: SFDP's delegation is going (graduated, or retired under its 2026 rules). Retired validators can apply for renewal."
+    "Leaving the program: SFDP's delegation is going (graduated, or retired under its 2026 rules). Retired validators can apply for renewal.",
+  retired:
+    'Left the program: SFDP no longer delegates here (its term ended, or it graduated). Retired validators can apply for renewal.'
+};
+
+/** Why it retired, as the API says. */
+const RETIRED_MEANING: Record<string, string> = {
+  term: 'Retired: its 12-month term in the program ended, so SFDP no longer delegates here. Still listed as Approved; it can apply for renewal.',
+  graduated:
+    "Graduated: its outside stake is over the program's 300k SOL line, so SFDP no longer delegates here."
 };
 
 /** A transition worded by its direction, as its label is. */
@@ -49,13 +59,16 @@ const CHANGE_MEANING: Record<NonNullable<SfdpMatch['change']>, string> = {
 export const sfdpMatchMeaning = (
   kind: SfdpMatchKind,
   change?: SfdpMatch['change'],
+  /** Why it's retiring - or, retired, why it left. */
   retiring?: string
 ) =>
   kind === 'transition' && change
     ? CHANGE_MEANING[change]
     : kind === 'retiring' && retiring && RETIRING_MEANING[retiring]
       ? RETIRING_MEANING[retiring]
-      : MEANING[kind];
+      : kind === 'retired' && retiring && RETIRED_MEANING[retiring]
+        ? RETIRED_MEANING[retiring]
+        : MEANING[kind];
 
 /** ◎57.5k - compact SOL for the table cell. */
 const compactSol = (lamports: number) => {
@@ -105,15 +118,19 @@ const SfdpMatchStatus = ({
       ? match.retiring === 'graduated'
         ? 'Graduating'
         : 'Retiring'
-      : match.change === 'adding'
-        ? 'Adding stake'
-        : match.change === 'removing'
-          ? 'Removing stake'
-          : meta.label;
+      : match.kind === 'retired'
+        ? match.retired === 'graduated'
+          ? 'Graduated'
+          : 'Retired'
+        : match.change === 'adding'
+          ? 'Adding stake'
+          : match.change === 'removing'
+            ? 'Removing stake'
+            : meta.label;
   return (
     <span
       className={meta.className}
-      title={`${sfdpMatchMeaning(match.kind, match.change, match.retiring)}\n${sfdpMatchArithmetic(match, program)}`}
+      title={`${sfdpMatchMeaning(match.kind, match.change, match.retiring ?? match.retired)}\n${sfdpMatchArithmetic(match, program)}`}
     >
       {label}
       {match.kind === 'withheld' && (

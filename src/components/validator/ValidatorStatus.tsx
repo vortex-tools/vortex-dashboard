@@ -674,7 +674,8 @@ export const ValidatorSfdpBox = ({ nodeAddress }: Props) => {
           eligible: stake.criteria?.eligible,
           activating: stake.activating,
           deactivating: stake.deactivating,
-          retiring: stake.retiring
+          retiring: stake.retiring,
+          retired: stake.retired
         },
         program
       )
@@ -1140,6 +1141,10 @@ const MATCH_NOTICE: Record<string, { title: string; message: string }> = {
   retiring: {
     title: 'Retiring',
     message: "SFDP's delegation is leaving under its 2026 rules"
+  },
+  retired: {
+    title: 'Retired',
+    message: 'its 12-month term ended: SFDP no longer delegates here'
   }
 };
 export interface Notice {
@@ -1326,7 +1331,8 @@ export const useValidatorNotices = (
             eligible: stake.criteria?.eligible,
             activating: stake.activating,
             deactivating: stake.deactivating,
-            retiring: stake.retiring
+            retiring: stake.retiring,
+            retired: stake.retired
           },
           program
         )
@@ -1347,23 +1353,32 @@ export const useValidatorNotices = (
             ? match.retiring === 'graduated'
               ? 'Graduating'
               : 'Retiring'
-            : (match.kind === 'transition' && sfdpChange(stake)?.title) ||
-              MATCH_NOTICE[match.kind].title,
+            : match.kind === 'retired' && match.retired === 'graduated'
+              ? 'Graduated'
+              : (match.kind === 'transition' && sfdpChange(stake)?.title) ||
+                MATCH_NOTICE[match.kind].title,
         // Not eligible: just the criterion it fails, when the API names it
         // (no list of every criterion to expand).
         message:
           match.kind === 'ineligible' && failedSfdpCriteria(stake?.criteria)
-            ? failedSfdpCriteria(stake?.criteria)!
-            : match.kind === 'retiring'
-              ? match.retiring === 'graduated'
-                ? "outside stake over 300k SOL: SFDP's delegation leaves"
-                : "SFDP's whole delegation is leaving under its 2026 rules"
-              : (match.kind === 'transition' && sfdpChange(stake)?.message) ||
-                MATCH_NOTICE[match.kind].message,
+            ? // Done anyway: its term ended too.
+              `${failedSfdpCriteria(stake?.criteria)!}${match.retired === 'term' ? '; its 12-month term has ended too' : ''}`
+            : match.kind === 'retired' && match.retired === 'graduated'
+              ? 'outside stake over 300k SOL: SFDP no longer delegates here'
+              : match.kind === 'retiring'
+                ? match.retiring === 'graduated'
+                  ? "outside stake over 300k SOL: SFDP's delegation leaves"
+                  : "SFDP's whole delegation is leaving under its 2026 rules"
+                : (match.kind === 'transition' && sfdpChange(stake)?.message) ||
+                  MATCH_NOTICE[match.kind].message,
         detail:
           match.kind === 'ineligible' && failedSfdpCriteria(stake?.criteria)
             ? undefined
-            : sfdpMatchMeaning(match.kind, match.change, match.retiring)
+            : sfdpMatchMeaning(
+                match.kind,
+                match.change,
+                match.retiring ?? match.retired
+              )
       });
   }
 

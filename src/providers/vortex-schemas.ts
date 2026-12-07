@@ -200,6 +200,9 @@ const sfdpStakeSchema = z.object({
   // 'graduated' (outside stake over the graduation line) or 'newRules'
   // (SFDP's whole delegation leaving under the 2026 rules). null otherwise.
   retiring: z.string().nullable().optional().catch(null),
+  // Left the program, kept after the stake is gone: 'graduated' (outside
+  // stake over the line) or 'term' (its 12-month term ended); null else.
+  retired: z.string().nullable().optional().catch(null),
   criteria: z
     .object({
       approved: z.boolean(),
@@ -545,6 +548,7 @@ export const validatorStatusSummarySchema = z.object({
       sfdpShortfall: z.number().nullable().catch(null),
       sfdpInTransition: z.boolean().nullable().catch(null),
       sfdpRetiring: z.string().nullable().optional().catch(null),
+      sfdpRetired: z.string().nullable().optional().catch(null),
       sfdpEligible: z.boolean().nullable().catch(null),
       // null when the identity balance is unknown OR votes are free (Alpenglow)
       epochsOfRunway: z.number().nullable().catch(null),

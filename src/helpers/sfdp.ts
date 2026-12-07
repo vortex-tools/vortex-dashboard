@@ -42,6 +42,9 @@ export const isSfdpCheck = (id: string): boolean => id.startsWith('sfdp_');
  *   ineligible - fails a measurable criterion; no delegation is due
  *   retiring   - leaving the program: graduated (outside stake over the
  *                line) or retired under the 2026 rules
+ *   retired    - left it: no SFDP stake left and its term ended (or it
+ *                graduated), as the API says; one that also fails a
+ *                criterion stays ineligible, with the term as context
  * Only Approved validators get a delegation, so only they get a status.
  */
 export type SfdpMatchKind =
@@ -49,6 +52,7 @@ export type SfdpMatchKind =
   | 'capped'
   | 'transition'
   | 'retiring'
+  | 'retired'
   | 'withheld'
   | 'pulled'
   | 'ineligible';
@@ -61,6 +65,9 @@ export interface SfdpMatch {
   /** Retiring: why - 'graduated' (outside stake over the line) or
    *  'newRules' (the 2026 rules: its whole delegation leaving). */
   retiring?: string;
+  /** Retired, or ineligible and done anyway: why it left - 'graduated'
+   *  or 'term' (its 12 months ended). */
+  retired?: string;
   effective: number;
   externalStake: number;
   /** min(cap, baseline + matchRate * externalStake); 0 if ineligible;
@@ -91,6 +98,7 @@ export const sfdpMatch = (
     activating?: number | null;
     deactivating?: number | null;
     retiring?: string | null;
+    retired?: string | null;
   },
   program: SfdpProgram | null | undefined
 ): SfdpMatch | null => {
@@ -114,8 +122,12 @@ export const sfdpMatch = (
       retiring: stake.retiring,
       shortfall: 0
     };
+  const retired = stake.retired ?? undefined;
   if (stake.eligible === false)
-    return { ...base, kind: 'ineligible', expected: 0, shortfall: 0 };
+    return { ...base, kind: 'ineligible', expected: 0, shortfall: 0, retired };
+  // Left the program (its term ended, or graduated): not a pulled
+  // delegation.
+  if (retired) return { ...base, kind: 'retired', retired, shortfall: 0 };
   if (stake.inTransition) {
     const a = stake.activating ?? 0;
     const d = stake.deactivating ?? 0;
