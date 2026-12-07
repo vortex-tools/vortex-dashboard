@@ -20,10 +20,8 @@ import { Link } from 'react-router';
 const PAGE = 10;
 /** Slots in a leader window. */
 const WINDOW = 4;
-/** Row dividers: light between consecutive windows, a wider band where
- *  the run breaks. */
-const RUN = 'var(--vx-border-color-translucent)';
-const BREAK = '4px solid var(--vx-body-highlight-bg)';
+/** Where a run of consecutive windows breaks: a band between rows. */
+const BREAK = '6px solid var(--vx-body-highlight-bg)';
 
 const KIND: Record<Divergence, { label: string; title: string; cls: string }> =
   {
@@ -396,6 +394,14 @@ const DivergentSlotsTable = ({
     () => windows.slice(page * PAGE, (page + 1) * PAGE),
     [windows, page]
   );
+  // Each row's run of consecutive windows on the page (0, 1, ...): the
+  // stripe alternates by run, not by row.
+  const runOf = useMemo(() => {
+    let run = 0;
+    return shown.map((w, i) =>
+      i > 0 && shown[i - 1].start !== w.start + WINDOW ? ++run : run
+    );
+  }, [shown]);
 
   // Per-slot facts (/slots) for the rows on screen: a few small ranges.
   const [infos, setInfos] = useState<Map<number, SlotInfo | null>>(new Map());
@@ -529,7 +535,7 @@ const DivergentSlotsTable = ({
       <Table
         responsive
         size="sm"
-        className="data-table fs-9 mb-0 align-middle"
+        className="data-table no-stripes fs-9 mb-0 align-middle"
         style={{ tableLayout: 'fixed', minWidth: 940 }}
       >
         <colgroup>
@@ -567,13 +573,14 @@ const DivergentSlotsTable = ({
           }}
         >
           {shown.map(({ start, slots }, i) => {
-            // Windows that follow one another (#8): a light line between
-            // them, a wider band where the run breaks.
+            // Windows that follow one another (#8) read as one block: one
+            // stripe for the whole run, no line inside it, and a wider
+            // band where the run breaks.
             const joinsAbove = shown[i - 1]?.start === start + WINDOW;
             const joinsBelow = shown[i + 1]?.start === start - WINDOW;
             const cellBorders = {
               ...(i > 0 && !joinsAbove ? { borderTop: BREAK } : {}),
-              ...(joinsBelow ? { borderBottomColor: RUN } : {})
+              ...(joinsBelow ? { borderBottomWidth: 0 } : {})
             };
             const first = [...slots.keys()][0];
             const leader =
@@ -583,7 +590,10 @@ const DivergentSlotsTable = ({
               .map(sl => infos.get(sl))
               .find(i => i?.outcome === 'block');
             return (
-              <tr key={start}>
+              <tr
+                key={start}
+                className={runOf[i] % 2 === 0 ? 'stripe' : undefined}
+              >
                 <td className="text-nowrap" style={cellBorders}>
                   <Link to={`/slot/${start}`} className="font-monospace">
                     <SlotNumber slot={start} />
