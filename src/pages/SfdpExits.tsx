@@ -227,8 +227,10 @@ const columns: ColumnDef<Exit>[] = [
       const s = e.now;
       if (!s)
         return <span className="text-body-tertiary">not in the summary</span>;
+      if (!s.sfdpState)
+        return <span className="fs-10">not in the participant list now</span>;
       const bits = [
-        s.sfdpState ?? 'no state',
+        s.sfdpState,
         s.sfdpRetired && `retired: ${s.sfdpRetired}`,
         s.sfdpEligible === false
           ? s.sfdpFailing?.length
@@ -246,7 +248,7 @@ const columns: ColumnDef<Exit>[] = [
   {
     id: 'term',
     header: () => (
-      <span title="Its onboarding epoch and when its 12-month term ends, as the API has them (≈: estimated, the onboarding epoch's start isn't recorded)">
+      <span title="Its onboarding epoch and when its 12-month term ends, as the API has them (est.: the onboarding epoch's start isn't recorded; over by the API's 340-epoch fallback)">
         Term
       </span>
     ),
@@ -258,8 +260,11 @@ const columns: ColumnDef<Exit>[] = [
       return (
         <span className="fs-10">
           {s.sfdpOnboardingEpoch != null && `from ${s.sfdpOnboardingEpoch}`}
-          {s.sfdpTermEndsAt != null &&
-            ` · ends ${s.sfdpTermEstimated ? '≈' : ''}${date(s.sfdpTermEndsAt)}`}
+          {s.sfdpTermEndsAt != null
+            ? ` · ${s.sfdpTermEndsAt * 1000 < Date.now() ? 'ended' : 'ends'} ${date(s.sfdpTermEndsAt)}`
+            : // No start recorded for its onboarding epoch: over by
+              // the API's fallback (340+ epochs, more than a year).
+              s.sfdpTermEstimated && ' · over (est.)'}
         </span>
       );
     },
