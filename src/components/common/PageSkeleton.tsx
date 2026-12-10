@@ -424,6 +424,8 @@ export const SKELETON = {
     [full(182)]
   ],
   simds: [{ stats: 4 }, [full(923)]],
+  // SFDP Exits (staging): four stats, the dropped validators' table.
+  sfdpExits: [{ stats: 4 }, [full(1100)]],
   // A stake pool's: five stat cards, its Fees, the two charts, Epoch
   // Changes (the latest 10), then its Validators.
   pool: [

@@ -549,6 +549,14 @@ export const validatorStatusSummarySchema = z.object({
       sfdpInTransition: z.boolean().nullable().catch(null),
       sfdpRetiring: z.string().nullable().optional().catch(null),
       sfdpRetired: z.string().nullable().optional().catch(null),
+      // The 12-month membership (requested of vortex-data 2026-12-10;
+      // absent until served): the onboarding epoch, when the term ends
+      // (unix s; estimated where the onboarding epoch's start isn't
+      // recorded), and the criteria failing now.
+      sfdpOnboardingEpoch: z.number().nullable().optional().catch(null),
+      sfdpTermEndsAt: z.number().nullable().optional().catch(null),
+      sfdpTermEstimated: z.boolean().nullable().optional().catch(null),
+      sfdpFailing: z.array(z.string()).nullable().optional().catch(null),
       sfdpEligible: z.boolean().nullable().catch(null),
       // null when the identity balance is unknown OR votes are free (Alpenglow)
       epochsOfRunway: z.number().nullable().catch(null),

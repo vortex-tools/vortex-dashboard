@@ -1334,6 +1334,15 @@ const StakePool = () => {
               Docs ↗
             </a>
           )}
+          {/* Staging: who SFDP dropped, and why. */}
+          {IS_STAGING && isSfdp && (
+            <Link
+              to="/pool/SFDP/exits"
+              className="btn btn-sm btn-soft-secondary"
+            >
+              Exits
+            </Link>
+          )}
           <BackLink to="/pools" label="All stake pools" />
         </div>
       </div>

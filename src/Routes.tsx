@@ -77,6 +77,7 @@ const FeatureGatePage = page(() => import('pages/FeatureGatePage'));
 const FeatureGates = page(() => import('pages/FeatureGates'));
 const SimdPage = page(() => import('pages/SimdPage'));
 const StakePool = page(() => import('pages/StakePool'));
+const SfdpExits = page(() => import('pages/SfdpExits'));
 const StakePools = page(() => import('pages/StakePools'));
 const Activity = page(() => import('pages/Activity'));
 const Simds = page(() => import('pages/Simds'));
@@ -269,6 +270,8 @@ const routes: RouteObject[] = [
                       element: <Navigate to="/epochs" replace />
                     },
                     { path: '/epoch/:epoch', element: <EpochPage /> },
+                    // Who SFDP dropped, and why (checking 'Retired').
+                    { path: '/pool/SFDP/exits', element: <SfdpExits /> },
                     { path: '/stake', element: <StakeExplorer /> },
                     {
                       path: '/stake/vote/:voteKey',
