@@ -1,6 +1,6 @@
 import { noPointer } from 'helpers/echart-utils';
 import ReactEChartsCore from 'echarts-for-react/lib/core';
-import { EffectScatterChart, LineChart } from 'echarts/charts';
+import { BarChart, EffectScatterChart, LineChart } from 'echarts/charts';
 import {
   GridComponent,
   MarkLineComponent,
@@ -21,6 +21,7 @@ import { ButtonGroup, ToggleButton } from 'react-bootstrap';
 echarts.use([
   EffectScatterChart,
   LineChart,
+  BarChart,
   GridComponent,
   MarkLineComponent,
   TooltipComponent,
@@ -98,6 +99,23 @@ const Figure = ({ label, value }: { label: string; value: string }) => (
 );
 
 type Pt = [number, number];
+/** Income bars: one per 5 minutes, each its minutes' mean (per minute). */
+const BAR_SECS = 300;
+/** Per-minute points (at each minute's end) as 5-minute bars, centred on
+ *  their period: the mean of the minutes in it (so far, for the newest). */
+const toBars = (pts: Pt[]): Pt[] => {
+  const by = new Map<number, { sum: number; n: number }>();
+  for (const [t, v] of pts) {
+    const k = Math.floor((t - 1) / BAR_SECS) * BAR_SECS;
+    const x = by.get(k) ?? { sum: 0, n: 0 };
+    x.sum += v;
+    x.n += 1;
+    by.set(k, x);
+  }
+  return [...by]
+    .sort((a, b) => a[0] - b[0])
+    .map(([k, x]): Pt => [k + BAR_SECS / 2, x.sum / x.n]);
+};
 /** A series drawn as a line over the stack, not in it (the burn). */
 const unstacked = (sr: object) => 'unstacked' in sr;
 
@@ -337,6 +355,12 @@ const ThroughputCard = ({
       ...rolling.map((w): Pt => [w.end, w.burn * perMin])
     ];
     if (!fees.length) return null;
+    // The bars' samples: the whole minutes, then the newest rolling minute
+    // (the earlier rolling points overlap it).
+    const minuteSamples = (pts: Pt[]) =>
+      rolling.length
+        ? [...pts.slice(0, hist.length), pts[pts.length - 1]]
+        : pts;
     const totals = fees.map((f, i) => f[1] + tips[i][1]);
     // The 6 hours' total: their whole minutes, plus the blocks since.
     const total =
@@ -355,10 +379,19 @@ const ThroughputCard = ({
       axis: (v: number) =>
         `◎${(v / 1e9).toLocaleString('en-US', { maximumFractionDigits: 2 })}`,
       stacked: true,
+      // 5-minute bars (Justin, 2026-12-10): per-minute stacked lines were
+      // too dense to tell a fee spike from a tip spike, and the stack's top
+      // edge (the tips line) outlined every spike in the tips colour. The
+      // live part counts as one minute: its newest rolling minute.
+      bars: true,
       series: [
-        { name: 'Fees', data: fees },
-        { name: 'MEV tips', data: tips },
-        { name: 'Burned', data: burned, unstacked: true }
+        { name: 'Fees', data: toBars(minuteSamples(fees)) },
+        { name: 'MEV tips', data: toBars(minuteSamples(tips)) },
+        {
+          name: 'Burned',
+          data: toBars(minuteSamples(burned)),
+          unstacked: true
+        }
       ]
     };
   }, [
@@ -468,9 +501,13 @@ const ThroughputCard = ({
           name: String(t),
           value: [t * 1000, v]
         })),
-        type: 'line',
+        type: view?.bars && !unstacked(sr) ? 'bar' : 'line',
         symbol: 'none',
         smooth: 0.2,
+        // Bars in the areas' light fill: the colour, at the fill's opacity.
+        ...(view?.bars && !unstacked(sr)
+          ? { barCategoryGap: '12%', itemStyle: { opacity: 0.35 } }
+          : {}),
         stack: view?.stacked && !unstacked(sr) ? 'income' : undefined,
         color: unstacked(sr)
           ? burnColor
