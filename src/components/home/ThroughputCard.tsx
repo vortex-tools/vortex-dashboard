@@ -504,9 +504,9 @@ const ThroughputCard = ({
         type: view?.bars && !unstacked(sr) ? 'bar' : 'line',
         symbol: 'none',
         smooth: 0.2,
-        // Bars in the areas' light fill: the colour, at the fill's opacity.
+        // Bars at 75% of the colour (Justin, 2026-12-10).
         ...(view?.bars && !unstacked(sr)
-          ? { barCategoryGap: '12%', itemStyle: { opacity: 0.35 } }
+          ? { barCategoryGap: '12%', itemStyle: { opacity: 0.75 } }
           : {}),
         stack: view?.stacked && !unstacked(sr) ? 'income' : undefined,
         color: unstacked(sr)
