@@ -9,6 +9,7 @@ import SectionCard from 'components/common/SectionCard';
 import StatCard from 'components/common/StatCard';
 import UntrackedState from 'components/common/UntrackedState';
 import { compactSol } from 'components/pools/pools';
+import { exitFitsText } from 'helpers/sfdp';
 import { API_ENDPOINT } from 'helpers/apiEndpoint';
 import { getJson } from 'helpers/http';
 import useAdvanceTable from 'hooks/useAdvanceTable';
@@ -57,36 +58,25 @@ const loadHistory = () =>
     }));
 
 /** What the dashboard calls the validator today. */
-type Shown =
-  | 'retired'
-  | 'graduated'
-  | 'ineligible'
-  | 'pulled'
-  | 'removed'
-  | 'back';
+type Shown = 'out' | 'unfit' | 'ineligible' | 'removed' | 'back';
 
 const SHOWN: Record<Shown, { label: string; bg: BadgeBg; meaning: string }> = {
-  retired: {
-    label: 'Retired',
+  out: {
+    label: 'Not delegated',
     bg: 'secondary',
     meaning:
-      "Approved, no SFDP stake, every check passes, and the API says its 12-month term ended (sfdpRetired 'term')"
+      'Approved, eligible, no SFDP stake now; a published exit rule fits (term ended, or graduation). A fit, not a verdict: SFDP has delegated again to validators it dropped'
   },
-  graduated: {
-    label: 'Graduated',
-    bg: 'success',
-    meaning: "Outside stake over 300k SOL (sfdpRetired 'graduated')"
+  unfit: {
+    label: 'Not delegated',
+    bg: 'warning',
+    meaning:
+      'Approved, eligible, no SFDP stake now, and no published exit rule fits'
   },
   ineligible: {
     label: 'Ineligible',
     bg: 'warning',
     meaning: 'Fails a measured criterion now (sfdpEligible false)'
-  },
-  pulled: {
-    label: 'Pulled',
-    bg: 'danger',
-    meaning:
-      'Approved, eligible on everything measured, no SFDP stake, and no term end or graduation from the API: unexplained'
   },
   removed: {
     label: 'Removed',
@@ -96,7 +86,7 @@ const SHOWN: Record<Shown, { label: string; bg: BadgeBg; meaning: string }> = {
   back: {
     label: 'Back',
     bg: 'primary',
-    meaning: 'SFDP delegates to it again now'
+    meaning: 'SFDP delegates to it again after the exit'
   }
 };
 
@@ -104,9 +94,7 @@ const shownOf = (s: ValidatorStatusSummaryRow | undefined): Shown => {
   if (!s?.sfdpState) return 'removed';
   if ((s.sfdpStake ?? 0) > 0) return 'back';
   if (s.sfdpEligible === false) return 'ineligible';
-  if (s.sfdpRetired === 'graduated') return 'graduated';
-  if (s.sfdpRetired === 'term') return 'retired';
-  return 'pulled';
+  return s.sfdpExitFits?.length ? 'out' : 'unfit';
 };
 
 type Exit = {
@@ -217,12 +205,14 @@ const columns: ColumnDef<Exit>[] = [
   {
     id: 'why',
     header: () => (
-      <span title="The API's fields behind it: participant state, sfdpRetired, sfdpEligible and the failing criteria where served">
+      <span title="The API's fields behind it: participant state, the exit rules that fit (sfdpExitFits), eligibility and the failing criteria">
         API says
       </span>
     ),
     accessorFn: e =>
-      [e.now?.sfdpState, e.now?.sfdpRetired].filter(Boolean).join(' '),
+      [e.now?.sfdpState, ...(e.now?.sfdpExitFits ?? [])]
+        .filter(Boolean)
+        .join(' '),
     cell: ({ row: { original: e } }) => {
       const s = e.now;
       if (!s)
@@ -231,7 +221,7 @@ const columns: ColumnDef<Exit>[] = [
         return <span className="fs-10">not in the participant list now</span>;
       const bits = [
         s.sfdpState,
-        s.sfdpRetired && `retired: ${s.sfdpRetired}`,
+        s.sfdpExitFits && exitFitsText(s.sfdpExitFits),
         s.sfdpEligible === false
           ? s.sfdpFailing?.length
             ? `fails ${s.sfdpFailing.join(', ')}`
@@ -286,10 +276,9 @@ const columns: ColumnDef<Exit>[] = [
 
 const FILTERS: Array<[Shown | 'all', string]> = [
   ['all', 'All'],
-  ['retired', 'Retired'],
-  ['graduated', 'Graduated'],
+  ['out', 'Not delegated'],
+  ['unfit', 'No rule fits'],
   ['ineligible', 'Ineligible'],
-  ['pulled', 'Pulled'],
   ['removed', 'Removed'],
   ['back', 'Back']
 ];
@@ -297,7 +286,7 @@ const FILTERS: Array<[Shown | 'all', string]> = [
 /**
  * Every validator SFDP stopped delegating to in its last 50 epochs, and
  * what the API (and so the dashboard) says about it now - for checking
- * that "Retired" means what it should. Staging only.
+ * that an exit reads as a fit (term ended, graduation), never as final. Staging only.
  */
 const SfdpExits = () => {
   const context = useContext(VortexDataContext);
@@ -416,9 +405,11 @@ const SfdpExits = () => {
             </div>
             <div className="col-6 col-lg-3">
               <StatCard
-                label="Retired"
-                value={(counts.retired ?? 0).toLocaleString()}
-                sublabel="term ended, per the API"
+                label="Not Delegated Now"
+                value={(
+                  (counts.out ?? 0) + (counts.unfit ?? 0)
+                ).toLocaleString()}
+                sublabel="eligible, no SFDP stake"
               />
             </div>
             <div className="col-6 col-lg-3">
@@ -430,9 +421,9 @@ const SfdpExits = () => {
             </div>
             <div className="col-6 col-lg-3">
               <StatCard
-                label="Unexplained"
-                value={(counts.pulled ?? 0).toLocaleString()}
-                sublabel="shown as Pulled"
+                label="No Rule Fits"
+                value={(counts.unfit ?? 0).toLocaleString()}
+                sublabel="neither term nor graduation"
               />
             </div>
           </div>

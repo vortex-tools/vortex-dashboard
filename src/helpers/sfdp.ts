@@ -42,9 +42,11 @@ export const isSfdpCheck = (id: string): boolean => id.startsWith('sfdp_');
  *   ineligible - fails a measurable criterion; no delegation is due
  *   retiring   - leaving the program: graduated (outside stake over the
  *                line) or retired under the 2026 rules
- *   retired    - left it: no SFDP stake left and its term ended (or it
- *                graduated), as the API says; one that also fails a
- *                criterion stays ineligible, with the term as context
+ *   out        - not delegated now (approved, no SFDP stake): with the
+ *                published exit rules that fit (term, graduation), or
+ *                none - a fit, never a verdict: SFDP re-delegates to
+ *                validators it dropped. One that fails a criterion stays
+ *                ineligible, with the fits as context
  * Only Approved validators get a delegation, so only they get a status.
  */
 export type SfdpMatchKind =
@@ -52,7 +54,7 @@ export type SfdpMatchKind =
   | 'capped'
   | 'transition'
   | 'retiring'
-  | 'retired'
+  | 'out'
   | 'withheld'
   | 'pulled'
   | 'ineligible';
@@ -65,9 +67,9 @@ export interface SfdpMatch {
   /** Retiring: why - 'graduated' (outside stake over the line) or
    *  'newRules' (the 2026 rules: its whole delegation leaving). */
   retiring?: string;
-  /** Retired, or ineligible and done anyway: why it left - 'graduated'
-   *  or 'term' (its 12 months ended). */
-  retired?: string;
+  /** Not delegated now (out, or ineligible): the exit rules that fit
+   *  ('graduation', 'term'), [] for none. */
+  exitFits?: string[];
   effective: number;
   externalStake: number;
   /** min(cap, baseline + matchRate * externalStake); 0 if ineligible;
@@ -98,7 +100,7 @@ export const sfdpMatch = (
     activating?: number | null;
     deactivating?: number | null;
     retiring?: string | null;
-    retired?: string | null;
+    exitFits?: string[] | null;
   },
   program: SfdpProgram | null | undefined
 ): SfdpMatch | null => {
@@ -122,12 +124,18 @@ export const sfdpMatch = (
       retiring: stake.retiring,
       shortfall: 0
     };
-  const retired = stake.retired ?? undefined;
+  const exitFits = stake.exitFits ?? undefined;
   if (stake.eligible === false)
-    return { ...base, kind: 'ineligible', expected: 0, shortfall: 0, retired };
-  // Left the program (its term ended, or graduated): not a pulled
-  // delegation.
-  if (retired) return { ...base, kind: 'retired', retired, shortfall: 0 };
+    return {
+      ...base,
+      kind: 'ineligible',
+      expected: 0,
+      shortfall: 0,
+      exitFits
+    };
+  // Not delegated now, with what fits (the API says it once SFDP's stake
+  // is gone): not 'pulled', and not final either.
+  if (exitFits) return { ...base, kind: 'out', exitFits, shortfall: 0 };
   if (stake.inTransition) {
     const a = stake.activating ?? 0;
     const d = stake.deactivating ?? 0;
@@ -151,3 +159,10 @@ export const sfdpMatch = (
     kind: program && expected === program.cap ? 'capped' : 'uncapped'
   };
 };
+
+/** The exit rules that fit, worded as a fit: 'fits: term ended',
+ *  'fits: graduation', or 'no published rule fits'. */
+export const exitFitsText = (fits: string[]) =>
+  fits.length
+    ? `fits: ${fits.map(f => (f === 'term' ? 'term ended' : f)).join(', ')}`
+    : 'no published rule fits';

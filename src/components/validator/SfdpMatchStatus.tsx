@@ -1,4 +1,4 @@
-import { SfdpMatch, SfdpMatchKind } from 'helpers/sfdp';
+import { SfdpMatch, SfdpMatchKind, exitFitsText } from 'helpers/sfdp';
 import { formatLamports } from 'helpers/utils';
 import { SfdpProgram } from 'providers/VortexDataProvider';
 
@@ -9,7 +9,7 @@ const META: Record<SfdpMatchKind, { label: string; className: string }> = {
   withheld: { label: 'Withheld', className: 'text-warning' },
   pulled: { label: 'Pulled', className: 'text-danger' },
   retiring: { label: 'Retiring', className: 'text-body-tertiary' },
-  retired: { label: 'Retired', className: 'text-body-tertiary' },
+  out: { label: 'Not delegated', className: 'text-body-tertiary' },
   ineligible: { label: 'Ineligible', className: 'text-body-tertiary' }
 };
 
@@ -27,15 +27,7 @@ const MEANING: Record<SfdpMatchKind, string> = {
     'Fails a program criterion (outside stake ≤ 300k SOL, inflation commission ≤ 5%, version at the minimum, data center ≤ 15% and ASN ≤ 25% of stake): no delegation is due.',
   retiring:
     "Leaving the program: SFDP's delegation is going (graduated, or retired under its 2026 rules). Retired validators can apply for renewal.",
-  retired:
-    'Left the program: SFDP no longer delegates here (its term ended, or it graduated). Retired validators can apply for renewal.'
-};
-
-/** Why it retired, as the API says. */
-const RETIRED_MEANING: Record<string, string> = {
-  term: 'Retired: its 12-month term in the program ended, so SFDP no longer delegates here. Still listed as Approved; it can apply for renewal.',
-  graduated:
-    "Graduated: its outside stake is over the program's 300k SOL line, so SFDP no longer delegates here."
+  out: "SFDP doesn't delegate to it now. Not necessarily final: SFDP has delegated again to validators it dropped."
 };
 
 /** A transition worded by its direction, as its label is. */
@@ -59,15 +51,16 @@ const CHANGE_MEANING: Record<NonNullable<SfdpMatch['change']>, string> = {
 export const sfdpMatchMeaning = (
   kind: SfdpMatchKind,
   change?: SfdpMatch['change'],
-  /** Why it's retiring - or, retired, why it left. */
-  retiring?: string
+  retiring?: string,
+  /** Not delegated now: the exit rules that fit. */
+  exitFits?: string[]
 ) =>
   kind === 'transition' && change
     ? CHANGE_MEANING[change]
     : kind === 'retiring' && retiring && RETIRING_MEANING[retiring]
       ? RETIRING_MEANING[retiring]
-      : kind === 'retired' && retiring && RETIRED_MEANING[retiring]
-        ? RETIRED_MEANING[retiring]
+      : kind === 'out' && exitFits
+        ? `${MEANING.out} ${exitFitsText(exitFits).replace(/^./, c => c.toUpperCase())}.`
         : MEANING[kind];
 
 /** ◎57.5k - compact SOL for the table cell. */
@@ -118,19 +111,15 @@ const SfdpMatchStatus = ({
       ? match.retiring === 'graduated'
         ? 'Graduating'
         : 'Retiring'
-      : match.kind === 'retired'
-        ? match.retired === 'graduated'
-          ? 'Graduated'
-          : 'Retired'
-        : match.change === 'adding'
-          ? 'Adding stake'
-          : match.change === 'removing'
-            ? 'Removing stake'
-            : meta.label;
+      : match.change === 'adding'
+        ? 'Adding stake'
+        : match.change === 'removing'
+          ? 'Removing stake'
+          : meta.label;
   return (
     <span
       className={meta.className}
-      title={`${sfdpMatchMeaning(match.kind, match.change, match.retiring ?? match.retired)}\n${sfdpMatchArithmetic(match, program)}`}
+      title={`${sfdpMatchMeaning(match.kind, match.change, match.retiring, match.exitFits)}\n${sfdpMatchArithmetic(match, program)}`}
     >
       {label}
       {match.kind === 'withheld' && (

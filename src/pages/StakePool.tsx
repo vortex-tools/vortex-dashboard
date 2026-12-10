@@ -941,7 +941,7 @@ const StakePool = () => {
           inTransition: v.sfdpInTransition,
           eligible: v.sfdpEligible,
           retiring: v.sfdpRetiring,
-          retired: v.sfdpRetired
+          exitFits: v.sfdpExitFits
         },
         program
       );

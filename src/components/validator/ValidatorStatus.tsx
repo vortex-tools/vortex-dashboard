@@ -14,7 +14,12 @@ import SfdpMatchStatus, {
   sfdpMatchMeaning
 } from 'components/validator/SfdpMatchStatus';
 import SectionCard from 'components/common/SectionCard';
-import { isSfdpCheck, isSfdpState, sfdpMatch } from 'helpers/sfdp';
+import {
+  exitFitsText,
+  isSfdpCheck,
+  isSfdpState,
+  sfdpMatch
+} from 'helpers/sfdp';
 import { formatLamports, jitoSol } from 'helpers/utils';
 import useCluster from 'hooks/useCluster';
 import { poolPath } from 'components/pools/pools';
@@ -675,7 +680,7 @@ export const ValidatorSfdpBox = ({ nodeAddress }: Props) => {
           activating: stake.activating,
           deactivating: stake.deactivating,
           retiring: stake.retiring,
-          retired: stake.retired
+          exitFits: stake.exitFits
         },
         program
       )
@@ -1142,9 +1147,9 @@ const MATCH_NOTICE: Record<string, { title: string; message: string }> = {
     title: 'Retiring',
     message: "SFDP's delegation is leaving under its 2026 rules"
   },
-  retired: {
-    title: 'Retired',
-    message: 'its 12-month term ended: SFDP no longer delegates here'
+  out: {
+    title: 'Not delegated now',
+    message: 'SFDP has no stake here'
   }
 };
 export interface Notice {
@@ -1332,7 +1337,7 @@ export const useValidatorNotices = (
             activating: stake.activating,
             deactivating: stake.deactivating,
             retiring: stake.retiring,
-            retired: stake.retired
+            exitFits: stake.exitFits
           },
           program
         )
@@ -1344,6 +1349,8 @@ export const useValidatorNotices = (
           match.kind === 'pulled'
             ? 'fail'
             : match.kind === 'withheld' ||
+                // Out with no published rule that fits: worth a look.
+                (match.kind === 'out' && !match.exitFits?.length) ||
                 (match.kind === 'transition' && sfdpChange(stake)?.removing)
               ? 'warn'
               : 'info',
@@ -1353,18 +1360,16 @@ export const useValidatorNotices = (
             ? match.retiring === 'graduated'
               ? 'Graduating'
               : 'Retiring'
-            : match.kind === 'retired' && match.retired === 'graduated'
-              ? 'Graduated'
-              : (match.kind === 'transition' && sfdpChange(stake)?.title) ||
-                MATCH_NOTICE[match.kind].title,
+            : (match.kind === 'transition' && sfdpChange(stake)?.title) ||
+              MATCH_NOTICE[match.kind].title,
         // Not eligible: just the criterion it fails, when the API names it
         // (no list of every criterion to expand).
         message:
           match.kind === 'ineligible' && failedSfdpCriteria(stake?.criteria)
-            ? // Done anyway: its term ended too.
-              `${failedSfdpCriteria(stake?.criteria)!}${match.retired === 'term' ? '; its 12-month term has ended too' : ''}`
-            : match.kind === 'retired' && match.retired === 'graduated'
-              ? 'outside stake over 300k SOL: SFDP no longer delegates here'
+            ? // Not delegated now as well: what exit rules fit too.
+              `${failedSfdpCriteria(stake?.criteria)!}${match.exitFits?.length ? ` · ${exitFitsText(match.exitFits)}` : ''}`
+            : match.kind === 'out' && match.exitFits
+              ? exitFitsText(match.exitFits)
               : match.kind === 'retiring'
                 ? match.retiring === 'graduated'
                   ? "outside stake over 300k SOL: SFDP's delegation leaves"
@@ -1377,7 +1382,8 @@ export const useValidatorNotices = (
             : sfdpMatchMeaning(
                 match.kind,
                 match.change,
-                match.retiring ?? match.retired
+                match.retiring,
+                match.exitFits
               )
       });
   }
