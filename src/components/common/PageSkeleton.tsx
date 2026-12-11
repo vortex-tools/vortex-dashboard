@@ -397,7 +397,13 @@ export const SKELETON = {
     [full(939)],
     [full(194)]
   ],
-  fees: [[full(457)], [full(242)], [full(424, 'chart')]],
+  // Staging: the Block Builders card, one line for most validators.
+  fees: [
+    [full(457)],
+    [full(242)],
+    [full(424, 'chart')],
+    ...(IS_STAGING ? [[full(78, 'list')]] : [])
+  ],
   earnings: [{ stats: 4 }, [half(432, 'chart'), half(432)], [half(423)]],
   staking: [
     { stats: 4 },

@@ -15,6 +15,7 @@ import SectionCard from 'components/common/SectionCard';
 import StatCard from 'components/common/StatCard';
 import UntrackedState from 'components/common/UntrackedState';
 import { formatLamports } from 'helpers/utils';
+import { builderColor } from 'helpers/builders';
 import { useAppContext } from 'providers/AppProvider';
 import {
   BlockBuilder,
@@ -786,22 +787,6 @@ const useEpochSeries = (currentEpoch: number) => {
     );
   return { epochs, loaded, done };
 };
-
-/** Builders' colors (No builder in gray). */
-const builderColor = (
-  builder: string,
-  getThemeColor: (name: string) => string
-) =>
-  ({
-    // Fixed, not the theme's primary: staging's orange (and testnet's
-    // pink) would clash with Rakurai's.
-    'jito-bam': '#7f3fff',
-    harmonic: 'rgb(26, 153, 131)',
-    'jito-block-engine': getThemeColor('info'),
-    rakurai: getThemeColor('warning'),
-    raiku: getThemeColor('danger'),
-    paladin: getThemeColor('success')
-  })[builder] ?? getThemeColor('quaternary-color');
 
 /**
  * Each builder's share over the last epochs, stacked to 100% (as the home

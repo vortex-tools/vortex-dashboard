@@ -4,6 +4,8 @@ import useCluster, { BLOCK_INCOME_UNTRACKED } from 'hooks/useCluster';
 import PageSection from 'components/common/PageSection';
 import SectionCard from 'components/common/SectionCard';
 import TopBlocksCard from 'components/validator/TopBlocksCard';
+import BuilderSplitCard from 'components/validator/BuilderSplitCard';
+import { IS_STAGING } from 'helpers/apiEndpoint';
 import useAdvanceTable from 'hooks/useAdvanceTable';
 import useRefreshOnce from 'hooks/useRefreshOnce';
 import AdvanceTableProvider from 'providers/AdvanceTableProvider';
@@ -137,6 +139,8 @@ const BlockIncomeSection = ({ nodeAddress }: { nodeAddress: string }) => {
           >
             <BlockIncomeChart nodeAddress={nodeAddress} />
           </SectionCard>
+          {/* Staging only, as the Block Builders board. */}
+          {IS_STAGING && <BuilderSplitCard nodeAddress={nodeAddress} />}
         </div>
       )}
     </PageSection>
