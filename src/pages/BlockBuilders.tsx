@@ -1026,8 +1026,12 @@ const IncomeHistoryCard = ({ currentEpoch }: { currentEpoch: number }) => {
   // that epoch - so what moves every builder together (a busy epoch)
   // drops out and 1x is the epoch's typical block. Absolute: SOL.
   // Vs neighbors (the default where the API has it): each builder's
-  // time-adjusted income, its blocks against the cluster's blocks at the
-  // same slots, so it isn't flattered or penalised by when it built.
+  // income against the blocks around it, so it isn't flattered or
+  // penalized by when it built - trimmed, each block counted up to the
+  // epoch's 99.9th-percentile ratio, so one outlier (1100's 199.68 SOL
+  // block put No builder at 3.83x) can't carry it, while big blocks still
+  // count (the median alone ranked a builder with fewer big blocks top).
+  // The raw total until the API has the trimmed figure.
   const hasNeighbors = loaded.some(d =>
     d.builders.some(b => b.built?.neighbors?.timeAdjusted != null)
   );
@@ -1035,6 +1039,10 @@ const IncomeHistoryCard = ({ currentEpoch }: { currentEpoch: number }) => {
     'neighbors' | 'relative' | 'absolute' | null
   >(null);
   const scale = picked ?? (hasNeighbors ? 'neighbors' : 'relative');
+  // The plotted figure: trimmed, else (writer not run yet) the raw total.
+  const trimmedOf = (
+    n: ReturnType<typeof neighborsOf> | undefined
+  ): number | null => n?.timeAdjustedTrimmed ?? n?.timeAdjusted ?? null;
   const neighborsOf = (d: BlockBuilders, k: string) =>
     d.builders.find(x => x.builder === k)?.built?.neighbors ?? null;
   // The epochs compared with their neighboring blocks.
@@ -1073,7 +1081,7 @@ const IncomeHistoryCard = ({ currentEpoch }: { currentEpoch: number }) => {
     v == null ? null : relative ? (baselines[i] ? v / baselines[i]! : null) : v;
   // A builder's point in the chosen view.
   const valueAt = (d: BlockBuilders, k: string, i: number) =>
-    nb ? (neighborsOf(d, k)?.timeAdjusted ?? null) : norm(at(d, k).avg, i);
+    nb ? trimmedOf(neighborsOf(d, k)) : norm(at(d, k).avg, i);
   const fmtRel = (v: number | null) => (v == null ? '—' : `${v.toFixed(2)}×`);
   const option = {
     animation: false,
@@ -1092,21 +1100,21 @@ const IncomeHistoryCard = ({ currentEpoch }: { currentEpoch: number }) => {
         if (nb) {
           const nrows = keys
             .map(k => ({ k, n: neighborsOf(d, k), m: at(d, k).avg }))
-            .filter(r => r.n?.timeAdjusted != null)
-            .sort((a, b) => b.n!.timeAdjusted! - a.n!.timeAdjusted!);
+            .filter(r => trimmedOf(r.n) != null)
+            .sort((a, b) => trimmedOf(b.n)! - trimmedOf(a.n)!);
           if (!nrows.length)
             return `<div class="fw-bold mb-1">Epoch ${d.epoch}</div><div class="fs-10 text-body-tertiary">Not compared with neighboring blocks yet.</div>`;
           return (
             `<div class="fw-bold mb-1">Epoch ${d.epoch}${d.complete ? '' : ' (so far)'}</div>` +
-            `<table class="fs-10"><tr class="text-body-tertiary"><td></td><td class="text-end ps-3">vs neighbors</td><td class="text-end ps-3">beats</td><td class="text-end ps-3">median validator</td><td class="text-end ps-3">median / block</td></tr>` +
+            `<table class="fs-10"><tr class="text-body-tertiary"><td></td><td class="text-end ps-3">vs neighbors</td><td class="text-end ps-3">median block</td><td class="text-end ps-3">beats</td><td class="text-end ps-3">median validator</td><td class="text-end ps-3">untrimmed</td><td class="text-end ps-3">median / block</td></tr>` +
             nrows
               .map(
                 r =>
-                  `<tr><td><span class="d-inline-block rounded-circle me-1" style="width:8px;height:8px;background:${color(r.k)}"></span>${names.get(r.k) ?? r.k}${(r.n!.validators?.count ?? SMALL) < SMALL ? ' <span class="text-body-tertiary">(small sample)</span>' : ''}</td><td class="text-end ps-3 fw-semibold">${fmtRel(r.n!.timeAdjusted)}</td><td class="text-end ps-3">${r.n!.beatShare != null ? pct(r.n!.beatShare, 0) : '—'}</td><td class="text-end ps-3">${r.n!.validators?.median != null ? `${fmtRel(r.n!.validators.median)} <span class="text-body-tertiary">of ${r.n!.validators.count}</span>` : '—'}</td><td class="text-end ps-3 text-body-tertiary">${sol(r.m)}</td></tr>`
+                  `<tr><td><span class="d-inline-block rounded-circle me-1" style="width:8px;height:8px;background:${color(r.k)}"></span>${names.get(r.k) ?? r.k}${(r.n!.validators?.count ?? SMALL) < SMALL ? ' <span class="text-body-tertiary">(small sample)</span>' : ''}</td><td class="text-end ps-3 fw-semibold">${fmtRel(trimmedOf(r.n))}</td><td class="text-end ps-3">${fmtRel(r.n!.medianRatio ?? null)}</td><td class="text-end ps-3">${r.n!.beatShare != null ? pct(r.n!.beatShare, 0) : '—'}</td><td class="text-end ps-3">${r.n!.validators?.median != null ? `${fmtRel(r.n!.validators.median)} <span class="text-body-tertiary">of ${r.n!.validators.count}</span>` : '—'}</td><td class="text-end ps-3 text-body-tertiary">${fmtRel(r.n!.timeAdjusted)}</td><td class="text-end ps-3 text-body-tertiary">${sol(r.m)}</td></tr>`
               )
               .join('') +
             '</table>' +
-            '<div class="fs-10 text-body-tertiary mt-1" style="max-width:26rem;white-space:normal">1× = the cluster\u2019s blocks at the same slots. Beats: share of its blocks above the median of the other leaders\u2019 blocks within 100 slots.</div>'
+            '<div class="fs-10 text-body-tertiary mt-1" style="max-width:26rem;white-space:normal">Vs neighbors: its income over the other leaders\u2019 blocks within 100 slots (1× = level with them), each block counted up to the epoch\u2019s 99.9th-percentile ratio (~200× its neighbors). Median block: its typical block. Beats: the share of its blocks above their neighbors\u2019 median. Untrimmed: every block in full, which one huge block can swing.</div>'
           );
         }
         const rows = keys
@@ -1275,7 +1283,7 @@ const IncomeHistoryCard = ({ currentEpoch }: { currentEpoch: number }) => {
       }
       info={
         nb
-          ? `Each builder's blocks against the other leaders' blocks around them (within 100 slots), so what moves every block at once - a busy hour, a quiet one - drops out and no builder is flattered or penalised by when its leaders happened to build. The line: time-adjusted income, its blocks' total income over their neighbors' (an average: big blocks count), against the same for every block - 1× is the cluster's blocks at the same slots, 1.13× is 13% more. In the tooltip, two checks it holds up: the share of its blocks that beat the median block around them, and its median validator's ratio (each validator with 8+ blocks counted once, so one big leader can't carry it); the raw median per block for reference. Dotted: fewer than ${SMALL} validators, a small sample. No known builder: clients with no builder we recognise (may include custom builds), not a baseline. Epochs before the comparison was counted are left out.`
+          ? `Each builder's blocks against the other leaders' blocks around them (within 100 slots), so what moves every block at once - a busy hour, a quiet one - drops out and no builder is flattered or penalized by when its leaders happened to build. The line: its income over its neighbors' (an average: big blocks count), each block counted up to the epoch's 99.9th-percentile ratio (~200× its neighbors), so a single outlier block can't carry it - 1× is the cluster's blocks at the same slots, 1.13× is 13% more. In the tooltip, the checks: its median block (its typical block), the share of its blocks that beat the median block around them, its median validator's ratio (each validator with 8+ blocks counted once, so one big leader can't carry it), and the untrimmed total; the raw median per block for reference. Dotted: fewer than ${SMALL} validators, a small sample. No known builder: clients with no builder we recognize (may include custom builds), not a baseline. Epochs before the comparison was counted are left out.`
           : `${useMedian ? "Click a builder in the legend for its band: how far its median could be off with its number of blocks (a ~95% range: median ± 1.58 × middle-half width / √blocks, combined with the API's ~4.5% precision) - narrow for builders with many blocks, wide for few; lines whose bands overlap aren't clearly different. " : ''}${relative ? "Relative: each builder against the epoch's typical block (1x, dashed) - its builders' figures weighted by their blocks - so what lifts every builder together drops out. SOL: the figures themselves. " : ''}Each builder's ${useMedian ? 'median income per block built (half its blocks paid more, half less)' : 'average (mean) income per block built'}, epoch by epoch ('now': the epoch in progress, so far): base fees, priority fees, Jito tips and (where measured) a builder's own tips over its blocks, by the client the leader ran at each block.${anyKept ? " Dashed: what the leader kept after the builder fees those blocks paid, for epochs whose fees are all measured (from 1083, when Jito's builder commission is)." : ''}`
       }
     >

@@ -3979,6 +3979,11 @@ export const blockBuilderSchema = z.object({
           // Σ income / Σ baseline over its blocks, against the same for
           // every block: 1.13 = 13% more than the blocks at the same slots.
           timeAdjusted: z.number().nullable().catch(null),
+          // The same with each block counted up to the epoch's 99.9th-
+          // percentile ratio (~200x its neighbors), so one outlier block
+          // can't carry it; exact, the epoch in progress too. null until
+          // the writer runs.
+          timeAdjustedTrimmed: z.number().nullable().optional().catch(null),
           // Share of its blocks above the median of the blocks around them.
           beatShare: z.number().nullable().catch(null),
           medianRatio: z.number().nullable().optional().catch(null),
