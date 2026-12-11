@@ -1024,10 +1024,17 @@ const IncomeHistoryCard = ({ currentEpoch }: { currentEpoch: number }) => {
     'neighbors' | 'relative' | 'absolute' | null
   >(null);
   const scale = picked ?? (hasNeighbors ? 'neighbors' : 'relative');
-  // The plotted figure: trimmed, else (writer not run yet) the raw total.
+  // The plotted figure: trimmed. The raw total only while the API serves
+  // no trimmed figure at all (not upgraded): mixing them on one line (the
+  // epoch in progress isn't trimmed until its writer runs) would compare
+  // two measures, so a missing one is a gap then.
+  const anyTrimmed = loaded.some(d =>
+    d.builders.some(b => b.built?.neighbors?.timeAdjustedTrimmed != null)
+  );
   const trimmedOf = (
     n: ReturnType<typeof neighborsOf> | undefined
-  ): number | null => n?.timeAdjustedTrimmed ?? n?.timeAdjusted ?? null;
+  ): number | null =>
+    anyTrimmed ? (n?.timeAdjustedTrimmed ?? null) : (n?.timeAdjusted ?? null);
   const neighborsOf = (d: BlockBuilders, k: string) =>
     d.builders.find(x => x.builder === k)?.built?.neighbors ?? null;
   // The epochs compared with their neighboring blocks.
@@ -1088,7 +1095,11 @@ const IncomeHistoryCard = ({ currentEpoch }: { currentEpoch: number }) => {
             .filter(r => trimmedOf(r.n) != null)
             .sort((a, b) => trimmedOf(b.n)! - trimmedOf(a.n)!);
           if (!nrows.length)
-            return `<div class="fw-bold mb-1">Epoch ${d.epoch}</div><div class="fs-10 text-body-tertiary">Not compared with neighboring blocks yet.</div>`;
+            return `<div class="fw-bold mb-1">Epoch ${d.epoch}</div><div class="fs-10 text-body-tertiary">${
+              keys.some(k => neighborsOf(d, k)?.timeAdjusted != null)
+                ? 'Not trimmed yet: its trimmed figures are written once the epoch is counted.'
+                : 'Not compared with neighboring blocks yet.'
+            }</div>`;
           return (
             `<div class="fw-bold mb-1">Epoch ${d.epoch}${d.complete ? '' : ' (so far)'}</div>` +
             `<table class="fs-10"><tr class="text-body-tertiary"><td></td><td class="text-end ps-3">vs neighbors</td><td class="text-end ps-3">median block</td><td class="text-end ps-3">beats</td><td class="text-end ps-3">median validator</td><td class="text-end ps-3">untrimmed</td><td class="text-end ps-3">median / block</td></tr>` +
