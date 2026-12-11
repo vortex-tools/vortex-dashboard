@@ -1022,6 +1022,21 @@ export const pageMeta = (
       archive: true
     };
   }
+  // SFDP Exits: a staging-only page (src/Routes.tsx) - unknown elsewhere.
+  if (path === '/pool/SFDP/exits')
+    return env.SITE !== 'staging'
+      ? MISSING
+      : {
+          title: `${solana(env)} SFDP exits: who the program stopped delegating to`,
+          description: `Every validator the Solana Foundation Delegation Program stopped delegating to in its last 50 epochs: when, how often, whether it came back, and which published exit rules fit.`,
+          canonical: path,
+          crumbs: [
+            HOME,
+            { name: 'Stake pools', path: '/pools' },
+            { name: 'SFDP', path: '/pool/SFDP' },
+            { name: 'Exits', path }
+          ]
+        };
   if (isTestnet(env) && /^\/(pool|governance)\//.test(path)) return PASS;
   if ((m = path.match(/^\/pool\/([^/]+)$/)))
     return poolMeta(env, decodeURIComponent(m[1]), facts.pool);
