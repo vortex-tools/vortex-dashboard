@@ -49,7 +49,7 @@ const INFO: Record<Metric, string> = {
   tps: 'Transactions per second over the past 6 hours, then live, a few seconds behind the chain.',
   cu: 'Compute units per block over the past 6 hours, then live. The block limit is 100M.',
   income:
-    'What leaders earned per minute over the past 6 hours (their share of fees, and MEV tips), then live. Half of every base fee is burned: shown as a line, not part of the earnings.'
+    'What leaders earned per minute over the past 6 hours (their share of fees, and MEV tips), then live.'
 };
 
 /** The history window, and the bucket size the provider asks for at it
@@ -116,7 +116,7 @@ const toBars = (pts: Pt[]): Pt[] => {
     .sort((a, b) => a[0] - b[0])
     .map(([k, x]): Pt => [k + BAR_SECS / 2, x.sum / x.n]);
 };
-/** A series drawn as a line over the stack, not in it (the burn). */
+/** A series drawn as a line over the stack, not in it. */
 const unstacked = (sr: object) => 'unstacked' in sr;
 
 /**
@@ -215,7 +215,7 @@ const ThroughputCard = ({
     if (!recent?.length) return null;
     const first = recent[0].slot;
     const n = recent[recent.length - 1].slot - first + 1;
-    const cols = ['tx', 'cu', 'blocks', 'fees', 'tips', 'burn'] as const;
+    const cols = ['tx', 'cu', 'blocks', 'fees', 'tips'] as const;
     const p = Object.fromEntries(
       cols.map(c => [c, new Float64Array(n + 1)])
     ) as Record<(typeof cols)[number], Float64Array>;
@@ -227,8 +227,6 @@ const ThroughputCard = ({
       p.blocks[i + 1] = p.blocks[i] + (b ? 1 : 0);
       p.fees[i + 1] = p.fees[i] + (b ? b.baseFees + b.priorityFees : 0);
       p.tips[i + 1] = p.tips[i] + (b?.mevTips ?? 0);
-      // Half of a base fee is burned; baseFees is the leader's half.
-      p.burn[i + 1] = p.burn[i] + (b?.baseFees ?? 0);
     }
     let off = 0;
     for (const b of recent) off += b.t + 0.5 - b.slot * slotSecs;
@@ -262,8 +260,7 @@ const ThroughputCard = ({
       cu: sum(p.cu, e),
       blocks: sum(p.blocks, e),
       fees: sum(p.fees, e),
-      tips: sum(p.tips, e),
-      burn: sum(p.burn, e)
+      tips: sum(p.tips, e)
     }));
   }, [prefix, playhead, spanSlots]);
   const spanSecs = spanSlots * slotSecs;
@@ -350,10 +347,6 @@ const ThroughputCard = ({
       ...hist.map((m): Pt => [m.t + 60, m.mevTips]),
       ...rolling.map((w): Pt => [w.end, w.tips * perMin])
     ];
-    const burned: Pt[] = [
-      ...hist.map((m): Pt => [m.t + 60, m.baseFees]),
-      ...rolling.map((w): Pt => [w.end, w.burn * perMin])
-    ];
     if (!fees.length) return null;
     // The bars' samples: the whole minutes, then the newest rolling minute
     // (the earlier rolling points overlap it).
@@ -386,12 +379,7 @@ const ThroughputCard = ({
       bars: true,
       series: [
         { name: 'Fees', data: toBars(minuteSamples(fees)) },
-        { name: 'MEV tips', data: toBars(minuteSamples(tips)) },
-        {
-          name: 'Burned',
-          data: toBars(minuteSamples(burned)),
-          unstacked: true
-        }
+        { name: 'MEV tips', data: toBars(minuteSamples(tips)) }
       ]
     };
   }, [
@@ -427,7 +415,7 @@ const ThroughputCard = ({
   })();
   // The newest point, pulsing: the stack's top for income.
   const lastPoint = (() => {
-    // The stack's top: the burn line isn't part of it.
+    // The stack's top (a line over it isn't part of it).
     const sers = (view?.series ?? []).filter(sr => !unstacked(sr));
     const first = sers[0]?.data;
     if (!first?.length) return null;
@@ -452,7 +440,7 @@ const ThroughputCard = ({
       : null;
 
   const primary = getThemeColor('primary');
-  const burnColor = getThemeColor('tertiary-color');
+  const overlayColor = getThemeColor('tertiary-color');
   const option = {
     // Every change draws at once; the pulse on the newest point is the
     // motion (a morph made the dot trail the line).
@@ -510,7 +498,7 @@ const ThroughputCard = ({
           : {}),
         stack: view?.stacked && !unstacked(sr) ? 'income' : undefined,
         color: unstacked(sr)
-          ? burnColor
+          ? overlayColor
           : i === 0
             ? primary
             : getThemeColor('info'),
@@ -663,7 +651,7 @@ const ThroughputCard = ({
                       className="d-inline-block"
                       style={{
                         width: 12,
-                        borderTop: `2px dashed ${burnColor}`
+                        borderTop: `2px dashed ${overlayColor}`
                       }}
                     />
                   ) : (
