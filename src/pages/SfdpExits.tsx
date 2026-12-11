@@ -146,7 +146,7 @@ const columns: ColumnDef<Exit>[] = [
     id: 'exit',
     header: () => (
       <span title="The epoch SFDP's stake on it was gone (over 50 SOL the epoch before, none in this one); earlier drops on hover">
-        Dropped in
+        Dropped
       </span>
     ),
     accessorFn: e => e.drops[e.drops.length - 1],
@@ -158,14 +158,14 @@ const columns: ColumnDef<Exit>[] = [
             : undefined
         }
       >
-        {e.drops[e.drops.length - 1]}
+        Epoch {e.drops[e.drops.length - 1]}
         {e.drops.length > 1 && (
           <span className="text-body-tertiary"> · {e.drops.length}×</span>
         )}
         {/* Delegated to again since its last drop. */}
         {backSince(e) != null && (
           <span className="d-block fs-10 text-body-tertiary">
-            back in {backSince(e)}
+            back in epoch {backSince(e)}
           </span>
         )}
       </span>
@@ -182,6 +182,26 @@ const columns: ColumnDef<Exit>[] = [
     accessorFn: e => e.stakePrev ?? -1,
     cell: ({ row: { original: e } }) =>
       e.stakePrev != null ? compactSol(e.stakePrev) : '—',
+    meta: END
+  },
+  {
+    id: 'stakeNow',
+    header: () => (
+      <span title="SFDP's stake on it now (effective this epoch): 0 while it isn't delegated to">
+        SFDP stake now
+      </span>
+    ),
+    accessorFn: e => e.now?.sfdpStake ?? -1,
+    cell: ({ row: { original: e } }) =>
+      e.now?.sfdpStake != null ? (
+        e.now.sfdpStake > 0 ? (
+          compactSol(e.now.sfdpStake)
+        ) : (
+          <span className="text-body-tertiary">◎0</span>
+        )
+      ) : (
+        '—'
+      ),
     meta: END
   },
   {
@@ -228,8 +248,7 @@ const columns: ColumnDef<Exit>[] = [
             : 'not eligible'
           : s.sfdpEligible
             ? 'eligible'
-            : null,
-        (s.sfdpStake ?? 0) > 0 && `SFDP stake ${compactSol(s.sfdpStake!)}`
+            : null
       ].filter(Boolean);
       return <span className="fs-10">{bits.join(' · ')}</span>;
     },
@@ -259,18 +278,6 @@ const columns: ColumnDef<Exit>[] = [
       );
     },
     meta: NOWRAP
-  },
-  {
-    id: 'external',
-    header: () => (
-      <span title="Its stake from everyone but SFDP, now (graduation is over 300k SOL)">
-        Outside stake
-      </span>
-    ),
-    accessorFn: e => e.now?.externalStake ?? -1,
-    cell: ({ row: { original: e } }) =>
-      e.now?.externalStake != null ? compactSol(e.now.externalStake) : '—',
-    meta: END
   }
 ];
 
