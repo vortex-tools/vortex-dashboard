@@ -11,7 +11,7 @@ import { Link } from 'react-router';
 /**
  * A validator's biggest blocks of an epoch (/blocks/income?sort=income),
  * each against the blocks other leaders made around it: the income its
- * best blocks brought in, and how far above the neighbourhood they were.
+ * best blocks brought in, and how far above the neighborhood they were.
  */
 const TopBlocksCard = ({
   nodeAddress,

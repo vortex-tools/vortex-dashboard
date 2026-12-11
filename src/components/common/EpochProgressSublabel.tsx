@@ -43,7 +43,7 @@ const EpochProgressSublabel = ({
       : null;
   if (pct == null || !progress)
     return <DataFreshnessSublabel sources={sources} ingestion={ingestion} />;
-  // One line, like the neighbouring cards: freshness goes in the hover,
+  // One line, like the neighboring cards: freshness goes in the hover,
   // and the bar is a strip along the card's bottom edge (StatCard is
   // position-relative), taking no height.
   const title = [

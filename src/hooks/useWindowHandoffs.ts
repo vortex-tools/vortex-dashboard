@@ -42,7 +42,7 @@ const useWindowHandoffs = (
   /** Slots it has from elsewhere, newer (the live windows' poller). */
   live?: Map<number, SlotInfo | null>,
   /** The live slot: windows it hasn't passed are re-read as it moves
-   *  (every few slots), so a playing window's neighbours fill in. */
+   *  (every few slots), so a playing window's neighbors fill in. */
   slotNow = 0
 ) => {
   const [infos, setInfos] = useState<Map<number, SlotInfo | null>>(
@@ -50,7 +50,7 @@ const useWindowHandoffs = (
   );
   // By value: a new array of the same windows doesn't refetch.
   // A window played in the last ~20 s is re-read every 8 slots, so its
-  // neighbours' blocks fill in once ingested (which can lag the chain by
+  // neighbors' blocks fill in once ingested (which can lag the chain by
   // seconds); settled slots come from fetchSlots' cache, so only the
   // newest are asked for.
   const tick = Math.floor(slotNow / 8);

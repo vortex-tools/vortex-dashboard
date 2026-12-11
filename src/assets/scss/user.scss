@@ -195,7 +195,7 @@ th.leaderboard-sticky-col {
   cursor: pointer;
 }
 
-// A SectionCard that takes its row's height from the NEIGHBOURING column
+// A SectionCard that takes its row's height from the NEIGHBORING column
 // (from lg up) instead of its own content: the card is pulled out of flow
 // to fill its column, and its body (the last child) scrolls, with the
 // table header pinned. Used for Recent Voting beside the tile grid.
@@ -621,7 +621,7 @@ th.leaderboard-sticky-col {
 }
 
 // A full-size control in a card header, set into its padding so the
-// header is no taller than its neighbours'. On a phone the header wraps
+// header is no taller than its neighbors'. On a phone the header wraps
 // it under the title, where it keeps its own space instead.
 @include media-breakpoint-up(sm) {
   .vx-header-control {

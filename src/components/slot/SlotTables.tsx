@@ -145,7 +145,7 @@ export const InfoTable = ({
   </SectionCard>
 );
 
-/** The slot itself: outcome, time, epoch, leader, window, neighbours,
+/** The slot itself: outcome, time, epoch, leader, window, neighbors,
  *  and (where tracked) the block's fees and tips. */
 export const OverviewTable = ({
   page,

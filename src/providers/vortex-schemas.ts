@@ -1495,7 +1495,7 @@ export type BlockInsightLatencyEntry = z.infer<
 // block excluded every vote transaction (a "vote-exclusive" block).
 // Validators still voted on this slot — their votes just landed in a
 // later vote-inclusive slot — so the distribution is meaningful but
-// median latency tends to look higher than neighbours. `skipped` and
+// median latency tends to look higher than neighbors. `skipped` and
 // `noVotes` are mutually exclusive.
 export const blockInsightSchema = z.object({
   slot: z.number(),

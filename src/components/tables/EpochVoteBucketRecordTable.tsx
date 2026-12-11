@@ -19,7 +19,7 @@ export type SlotStatus = 'Perfect' | 'Ok' | 'Slow' | 'Skipped' | 'None';
 
 // Discriminated row union for the bucket table. `ellipsis` separates
 // non-contiguous chunks in Investigate mode (sortKey keeps it pinned
-// between its neighbours under either sort direction). `skeleton` is
+// between its neighbors under either sort direction). `skeleton` is
 // the placeholder used while voter / ideal data is in flight, so the
 // page can render the table chrome with pulsing rows in the body.
 export type BucketRow =

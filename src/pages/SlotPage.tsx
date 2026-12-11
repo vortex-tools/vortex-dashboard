@@ -142,10 +142,10 @@ const SlotPage = () => {
       live = false;
     };
   }, [isAlpenglow, valid, slot, windowFirst]);
-  // Load the slot's neighbours - the rest of its leader window and the
+  // Load the slot's neighbors - the rest of its leader window and the
   // slots either side - in the background, so stepping to them is
   // instant. Only settled ones: the page cache keeps what it gets.
-  const neighbours = useMemo(
+  const neighbors = useMemo(
     () =>
       [
         ...new Set([
@@ -158,7 +158,7 @@ const SlotPage = () => {
   );
   useEffect(() => {
     if (!loaded || !fetchSlot) return;
-    const todo = neighbours.filter(s => {
+    const todo = neighbors.filter(s => {
       const i = infos.get(s);
       return i != null && settled(i);
     });
@@ -172,7 +172,7 @@ const SlotPage = () => {
     return () => {
       live = false;
     };
-  }, [loaded, fetchSlot, neighbours, infos]);
+  }, [loaded, fetchSlot, neighbors, infos]);
 
   const hasFooter = !!page?.alpenglow?.footer;
   useEffect(() => {

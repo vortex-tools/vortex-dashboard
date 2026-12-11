@@ -430,7 +430,7 @@ const ProducerWindowsTable = ({
   const pageWindows = legacy
     ? windows.slice(page * PAGE, (page + 1) * PAGE)
     : windows;
-  // The live rows' too: their neighbours' blocks (the handoffs) aren't
+  // The live rows' too: their neighbors' blocks (the handoffs) aren't
   // in the poller's slots. Re-read as a row's window plays.
   // timing: who the leaders either side were, and where (that epoch).
   const geoSet = useValidatorGeoAt(epoch, timing);
