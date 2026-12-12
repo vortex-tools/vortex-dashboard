@@ -82,7 +82,7 @@ const SHOWN: Record<Shown, { label: string; bg: BadgeBg; meaning: string }> = {
     label: 'Not listed',
     bg: 'info',
     meaning:
-      "Not in the Foundation's participant list right now (no SFDP state). The list drops validators briefly at times (Gotas was back as Approved two days later), so not necessarily removed"
+      "Not in the Foundation's participant list as the API last read it (no SFDP state) - not necessarily removed: check the list before reading more into it"
   },
   back: {
     label: 'Back',
@@ -241,7 +241,7 @@ const columns: ColumnDef<Exit>[] = [
       if (!s.sfdpState)
         return (
           <span className="fs-10">
-            not in the participant list now (may be brief)
+            not in the participant list as last read
           </span>
         );
       const bits = [
