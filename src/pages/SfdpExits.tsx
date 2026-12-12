@@ -79,9 +79,10 @@ const SHOWN: Record<Shown, { label: string; bg: BadgeBg; meaning: string }> = {
     meaning: 'Fails a measured criterion now (sfdpEligible false)'
   },
   removed: {
-    label: 'Removed',
+    label: 'Not listed',
     bg: 'info',
-    meaning: "No longer in the Foundation's participant list (no SFDP state)"
+    meaning:
+      "Not in the Foundation's participant list right now (no SFDP state). The list drops validators briefly at times (Gotas was back as Approved two days later), so not necessarily removed"
   },
   back: {
     label: 'Back',
@@ -238,7 +239,11 @@ const columns: ColumnDef<Exit>[] = [
       if (!s)
         return <span className="text-body-tertiary">not in the summary</span>;
       if (!s.sfdpState)
-        return <span className="fs-10">not in the participant list now</span>;
+        return (
+          <span className="fs-10">
+            not in the participant list now (may be brief)
+          </span>
+        );
       const bits = [
         s.sfdpState,
         s.sfdpExitFits && exitFitsText(s.sfdpExitFits),
@@ -286,7 +291,7 @@ const FILTERS: Array<[Shown | 'all', string]> = [
   ['out', 'Not delegated'],
   ['unfit', 'No rule fits'],
   ['ineligible', 'Ineligible'],
-  ['removed', 'Removed'],
+  ['removed', 'Not listed'],
   ['back', 'Back']
 ];
 
