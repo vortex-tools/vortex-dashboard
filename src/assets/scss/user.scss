@@ -727,3 +727,15 @@ table .vx-slot-group {
   color: var(--#{$prefix}table-color);
   border-color: var(--#{$prefix}table-border-color);
 }
+
+// Touch screens: text fields at 16px at least. iOS Safari zooms the page
+// into any field with smaller text when it's focused (the search boxes
+// are 12-14px), and the page stays zoomed after. Not maximum-scale in the
+// viewport tag: that would stop pinch zoom on Android too.
+@media (hover: none) and (pointer: coarse) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  select,
+  textarea {
+    font-size: max(16px, 1em) !important;
+  }
+}
