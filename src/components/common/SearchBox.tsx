@@ -12,16 +12,21 @@ const SearchBox = ({
   ...input
 }: InputHTMLAttributes<HTMLInputElement>) => (
   <div className={['search-field', className].filter(Boolean).join(' ')}>
-    <FaIcon icon={faSearch} className="search-field-icon" />
-    <input
-      type="search"
-      className="form-control form-control-sm"
-      placeholder={placeholder}
-      onKeyDown={e => {
-        if (e.key === 'Enter') e.currentTarget.blur();
-      }}
-      {...input}
-    />
+    {/* The icon sits on the input, not the outer box: in a .row the box
+        gets the gutter as padding, which moved the input but not the icon
+        (it ended up 6px from the input's edge, far from the text). */}
+    <div className="search-field-box">
+      <FaIcon icon={faSearch} className="search-field-icon" />
+      <input
+        type="search"
+        className="form-control form-control-sm"
+        placeholder={placeholder}
+        onKeyDown={e => {
+          if (e.key === 'Enter') e.currentTarget.blur();
+        }}
+        {...input}
+      />
+    </div>
   </div>
 );
 

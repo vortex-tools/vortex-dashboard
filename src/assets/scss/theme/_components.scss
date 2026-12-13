@@ -102,13 +102,16 @@ body {
   z-index: 1;
 }
 
-// Search: an input with an icon inside on the left.
+// Search: an input with an icon inside on the left (both in
+// .search-field-box, so the box's own padding moves them together).
 .search-field {
-  position: relative;
   font-size: map-get($font-sizes, 9);
   width: 20rem;
   max-width: 100%;
-  > .search-field-icon {
+  > .search-field-box {
+    position: relative;
+  }
+  .search-field-icon {
     position: absolute;
     top: 50%;
     left: 0.85rem;
@@ -116,7 +119,7 @@ body {
     color: var(--#{$prefix}quaternary-color);
     pointer-events: none;
   }
-  > input {
+  input {
     padding-left: 2.4rem;
     font-size: inherit;
     &::-webkit-search-cancel-button {
