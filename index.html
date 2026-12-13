@@ -7,6 +7,20 @@
     <link rel="icon" href="%VITE_FAVICON_SVG%" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="%VITE_APPLE_ICON%" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script>
+      // iOS Safari zooms the page into a focused text field under 16px
+      // (our search boxes) and leaves it zoomed. maximum-scale=1 stops
+      // that, and iOS ignores it for pinch zoom (since iOS 10), so people
+      // can still zoom; elsewhere (Android) it would block pinch zoom, so
+      // iOS only - iPadOS reports a Mac with touch.
+      (function () {
+        var ua = navigator.userAgent;
+        if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) {
+          var m = document.querySelector('meta[name="viewport"]');
+          if (m) m.setAttribute('content', m.getAttribute('content') + ', maximum-scale=1');
+        }
+      })();
+    </script>
     <meta name="theme-color" content="%VITE_THEME_COLOR%" />
     <meta name="description" content="How Solana validators perform under Alpenglow: voting, block production, block income, stake and decentralization." />
     <link rel="manifest" href="%VITE_MANIFEST%" />
