@@ -110,18 +110,19 @@ const HeatStrip = ({
 };
 
 /** A cohort's display name: the API gives its key (a builder or client
- *  name, a country code...); DoubleZero's are connected / not connected,
+ *  name, a country code...; DoubleZero's are named, or connected / not
+ *  connected on older APIs),
  *  'unknown' where the directory doesn't say. */
 const cohortName = (by: CohortCut, key: string) =>
   key === 'unknown'
     ? 'Unknown'
-    : by === 'doubleZero'
-      ? key === 'connected'
-        ? 'On DoubleZero'
-        : 'Not on DoubleZero'
-      : by === 'builder' && key === 'none'
-        ? 'No known builder'
-        : key;
+    : by === 'doubleZero' && key === 'connected'
+      ? 'On DoubleZero'
+      : by === 'doubleZero' && key === 'not connected'
+        ? 'Not on DoubleZero'
+        : by === 'builder' && key === 'none'
+          ? 'No known builder'
+          : key;
 
 /** A bar split by skip cause. */
 const CauseBar = ({ causes }: { causes: SkipCauses }) => {
