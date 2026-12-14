@@ -57,32 +57,32 @@ const CAUSES: Array<
   ]
 > = [
   [
-    'ownVoteOnly',
+    'notReceivedInTime',
     "Didn't reach voters",
     'danger',
-    'The leader built a block, but only its own notarize vote came back: its block never got to the other voters',
+    "The leader built a block, but only its own notarize vote came back: the others didn't receive it in time",
     'danger'
   ],
   [
-    'leaderOffline',
+    'lateBlock',
+    'Late block',
+    'info',
+    'Others notarized the block too, but too late: the skip certificate won',
+    'info'
+  ],
+  [
+    'offline',
     'Leader offline',
     'secondary',
-    'The leader cast no vote at all on the slot: down, not just slow',
+    'No block, and the leader cast no vote at all on the slot: down, not just slow',
     'emphasis-color'
   ],
   [
-    'noBlock',
-    'No block',
+    'notProduced',
+    'Not produced',
     'secondary',
-    'The leader was voting but no version of its block got a notarize vote',
+    'No block got a notarize vote, though the leader was voting',
     'tertiary-color'
-  ],
-  [
-    'abandonedFork',
-    'Lost fork',
-    'info',
-    'The block got some notarize stake, but the skip certificate won',
-    'info'
   ],
   [
     'duplicate',
@@ -92,6 +92,13 @@ const CAUSES: Array<
     'warning'
   ],
   [
+    'parentSkipped',
+    'Went down with the window',
+    'secondary',
+    'A later slot of a leader window whose earlier slot was skipped: lost with it (never a root cause)',
+    'border-color'
+  ],
+  [
     'unknown',
     'Unknown',
     'secondary',
@@ -99,6 +106,29 @@ const CAUSES: Array<
     'quaternary-color'
   ]
 ];
+
+/** What went wrong, for a total: its failed leader windows by root cause
+ *  where the API counts windows (a failed window loses ~4 slots, so slots
+ *  overstate it), else its skipped slots by cause. */
+type Counts = {
+  slots: number;
+  skipped: number;
+  skipRate?: number | null;
+  skipCauses: SkipCauses;
+  windows?: number | null;
+  failedWindows?: number | null;
+  windowCauses?: SkipCauses | null;
+};
+const byWindow = (t: Counts) => t.windows != null && t.failedWindows != null;
+/** The failed-window rate, else the skip rate. */
+const failRate = (t: Counts) =>
+  byWindow(t)
+    ? t.windows
+      ? t.failedWindows! / t.windows
+      : null
+    : (t.skipRate ?? (t.slots ? t.skipped / t.slots : null));
+const causesOf = (t: Counts) =>
+  byWindow(t) && t.windowCauses ? t.windowCauses : t.skipCauses;
 
 const pct = (v: number | null | undefined, d = 1) =>
   v == null ? '—' : `${(v * 100).toFixed(d)}%`;
@@ -203,7 +233,7 @@ const CohortCard = ({
   // High: at 2%+, and (where the API says what's normal for it) at least
   // twice its own rate last epoch - Raiku or no-builder leaders skip more
   // every day.
-  const rate = c.skipRate ?? 0;
+  const rate = failRate(c) ?? 0;
   const high =
     !small &&
     rate >= HIGH_SKIP_RATE &&
@@ -224,14 +254,16 @@ const CohortCard = ({
         <span
           className={`fs-7 fw-bold font-monospace ${high ? 'text-warning-emphasis' : ''}`}
         >
-          {pct(c.skipRate)}
+          {pct(failRate(c))}
         </span>
       </div>
       <div className="fs-10 text-body-tertiary mb-2">
         {c.validators != null &&
           `${c.validators.toLocaleString()} validators, `}
         {c.leaders.toLocaleString()} led · {pct(c.slotShare, 0)} of slots ·{' '}
-        {c.skipped.toLocaleString()} of {c.slots.toLocaleString()} skipped
+        {byWindow(c)
+          ? `${(c.failedWindows ?? 0).toLocaleString()} of ${(c.windows ?? 0).toLocaleString()} windows failed (${c.skipped.toLocaleString()} slots)`
+          : `${c.skipped.toLocaleString()} of ${c.slots.toLocaleString()} skipped`}
         {total ? ` (${pct(c.skipped / total, 0)} of all skips)` : ''}
         {c.baselineSkipRate != null && (
           <>
@@ -243,7 +275,7 @@ const CohortCard = ({
       </div>
       <HeatStrip buckets={c.buckets} height={16} />
       <div className="mt-2">
-        <CauseBar causes={c.skipCauses} />
+        <CauseBar causes={causesOf(c)} />
       </div>
       <div className="fs-10 text-body-tertiary mt-2">
         Fast {pct(c.fast / Math.max(1, c.fast + c.slow), 0)} · lag p50{' '}
@@ -280,9 +312,9 @@ const ClusterHealth = () => {
   const option = useMemo(() => {
     if (!data) return null;
     const t = data.buckets.map(b => b.start * 1000);
-    const skip = data.buckets.map(b =>
-      b.slots ? (b.skipped / b.slots) * 100 : 0
-    );
+    // Failed windows where counted, else skipped slots.
+    const windowed = byWindow(data.totals);
+    const skip = data.buckets.map(b => (failRate(b) ?? 0) * 100);
     const fast = data.buckets.map(b =>
       b.fast + b.slow ? (b.fast / (b.fast + b.slow)) * 100 : null
     );
@@ -357,7 +389,7 @@ const ClusterHealth = () => {
       ],
       series: [
         {
-          name: 'Skip rate',
+          name: windowed ? 'Failed windows' : 'Skip rate',
           type: 'line',
           xAxisIndex: 0,
           yAxisIndex: 0,
@@ -405,7 +437,7 @@ const ClusterHealth = () => {
           yAxisIndex: 2,
           color: getThemeColor(color),
           barCategoryGap: '10%',
-          data: data.buckets.map(b => [b.start * 1000, b.skipCauses[k]])
+          data: data.buckets.map(b => [b.start * 1000, causesOf(b)[k]])
         }))
       ]
     };
@@ -456,16 +488,32 @@ const ClusterHealth = () => {
         <div className="d-flex flex-column gap-3">
           <Row className="g-3">
             <Col xs={6} lg>
-              <StatCard
-                label="Skip Rate"
-                value={pct(data.totals.skipRate, 2)}
-                tone={
-                  (data.totals.skipRate ?? 0) >= HIGH_SKIP_RATE
-                    ? 'warning'
-                    : undefined
-                }
-                sublabel={`${data.totals.skipped.toLocaleString()} of ${data.totals.slots.toLocaleString()} slots${data.baselineSkipRate != null ? ` · ${pct(data.baselineSkipRate, data.baselineSkipRate < 0.01 ? 2 : 1)} last epoch` : ''}`}
-              />
+              {/* Failed leader windows lead where the API counts them:
+                  a failed window loses ~4 slots, so the slot rate
+                  overstates how often things go wrong. */}
+              {byWindow(data.totals) ? (
+                <StatCard
+                  label="Failed Windows"
+                  value={pct(failRate(data.totals), 2)}
+                  tone={
+                    (failRate(data.totals) ?? 0) >= HIGH_SKIP_RATE
+                      ? 'warning'
+                      : undefined
+                  }
+                  sublabel={`${(data.totals.failedWindows ?? 0).toLocaleString()} of ${(data.totals.windows ?? 0).toLocaleString()} leader windows · ${pct(data.totals.skipRate, 1)} of slots skipped`}
+                />
+              ) : (
+                <StatCard
+                  label="Skip Rate"
+                  value={pct(data.totals.skipRate, 2)}
+                  tone={
+                    (data.totals.skipRate ?? 0) >= HIGH_SKIP_RATE
+                      ? 'warning'
+                      : undefined
+                  }
+                  sublabel={`${data.totals.skipped.toLocaleString()} of ${data.totals.slots.toLocaleString()} slots${data.baselineSkipRate != null ? ` · ${pct(data.baselineSkipRate, data.baselineSkipRate < 0.01 ? 2 : 1)} last epoch` : ''}`}
+                />
+              )}
             </Col>
             <Col xs={6} lg>
               <StatCard
@@ -505,7 +553,7 @@ const ClusterHealth = () => {
           <SectionCard
             title="Over Time"
             icon="activity"
-            info={`Per ${data.bucketMinutes === 1 ? 'minute' : `${data.bucketMinutes} minutes`}: the skip rate (amber) and the share of blocks fast-finalized (green, right axis), then the skips by cause. Shaded: incidents - runs at ${pct(HIGH_SKIP_RATE, 0)} or more and at least twice the last epoch's rate - each listed above the chart with the cohorts (of any cut) that skipped most above their own normal.`}
+            info={`Per ${data.bucketMinutes === 1 ? 'minute' : `${data.bucketMinutes} minutes`}: ${byWindow(data.totals) ? "the share of leader windows that failed (lost a slot; amber) and of blocks fast-finalized (green, right axis), then the failed windows by root cause - the first skipped slot's: the rest of a window usually goes down with it, so slots overstate a failure about four times" : 'the skip rate (amber) and the share of blocks fast-finalized (green, right axis), then the skips by cause'}. Shaded: incidents - runs at ${pct(HIGH_SKIP_RATE, 0)} or more and at least twice the last epoch's rate - each listed above the chart with the cohorts (of any cut) that skipped most above their own normal.`}
           >
             {/* Each incident, and the cohorts that skipped most above
                 their own normal (any cut). */}
@@ -614,7 +662,9 @@ const ClusterHealth = () => {
                   <th>Client</th>
                   <th>Builder</th>
                   <th>Provider</th>
-                  <th className="text-end">Skipped</th>
+                  <th className="text-end">
+                    {byWindow(data.totals) ? 'Failed windows' : 'Skipped'}
+                  </th>
                   <th>Causes</th>
                   <th title="Its newest skipped slots, to look at">Slots</th>
                 </tr>
@@ -657,14 +707,27 @@ const ClusterHealth = () => {
                       )}
                     </td>
                     <td className="text-end text-nowrap">
-                      {l.skipped}/{l.slots}{' '}
-                      <span className="text-body-tertiary">
-                        ({pct(l.skipped / Math.max(1, l.slots), 0)})
-                      </span>
+                      {byWindow(l) ? (
+                        <span
+                          title={`${l.skipped} of its ${l.slots} slots skipped`}
+                        >
+                          {l.failedWindows}/{l.windows}{' '}
+                          <span className="text-body-tertiary">
+                            ({pct(failRate(l), 0)})
+                          </span>
+                        </span>
+                      ) : (
+                        <>
+                          {l.skipped}/{l.slots}{' '}
+                          <span className="text-body-tertiary">
+                            ({pct(l.skipped / Math.max(1, l.slots), 0)})
+                          </span>
+                        </>
+                      )}
                     </td>
                     {/* Wraps: the chips would push the table past the card. */}
                     <td style={{ minWidth: 220 }}>
-                      {CAUSES.filter(([k]) => l.skipCauses[k]).map(
+                      {CAUSES.filter(([k]) => causesOf(l)[k]).map(
                         ([k, label, bg, why]) => (
                           <Badge
                             key={k}
@@ -672,7 +735,7 @@ const ClusterHealth = () => {
                             className="me-1 mb-1"
                             title={why}
                           >
-                            {label} {l.skipCauses[k]}
+                            {label} {causesOf(l)[k]}
                           </Badge>
                         )
                       )}

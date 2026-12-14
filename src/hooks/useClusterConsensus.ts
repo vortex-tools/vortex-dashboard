@@ -18,24 +18,35 @@ export type CohortCut = (typeof COHORT_CUTS)[number][0];
 
 const n = z.number().catch(0);
 const nn = z.number().nullable().catch(null);
+// Skip causes, segmented by leader window (vortex-data 014ef4a). The
+// API before it named four of them differently: read either.
 const causes = z
   .object({
-    noBlock: n,
-    // Split from noBlock: the leader cast no vote at all on the slot.
-    leaderOffline: n,
-    ownVoteOnly: n,
-    abandonedFork: n,
-    duplicate: n,
-    unknown: n
+    offline: n.optional(),
+    notProduced: n.optional(),
+    notReceivedInTime: n.optional(),
+    lateBlock: n.optional(),
+    duplicate: n.optional(),
+    // A later slot of a window whose earlier slot was skipped: went down
+    // with it (never a window's root cause).
+    parentSkipped: n.optional(),
+    unknown: n.optional(),
+    // Before 014ef4a.
+    leaderOffline: n.optional(),
+    noBlock: n.optional(),
+    ownVoteOnly: n.optional(),
+    abandonedFork: n.optional()
   })
-  .catch({
-    noBlock: 0,
-    leaderOffline: 0,
-    ownVoteOnly: 0,
-    abandonedFork: 0,
-    duplicate: 0,
-    unknown: 0
-  });
+  .catch({})
+  .transform(c => ({
+    offline: c.offline ?? c.leaderOffline ?? 0,
+    notProduced: c.notProduced ?? c.noBlock ?? 0,
+    notReceivedInTime: c.notReceivedInTime ?? c.ownVoteOnly ?? 0,
+    lateBlock: c.lateBlock ?? c.abandonedFork ?? 0,
+    duplicate: c.duplicate ?? 0,
+    parentSkipped: c.parentSkipped ?? 0,
+    unknown: c.unknown ?? 0
+  }));
 /** The counts every level shares: the window, a bucket, a cohort. */
 const totals = {
   slots: n,
@@ -50,7 +61,14 @@ const totals = {
   finalizationLagMsP90: nn,
   notarizePpbP50: nn,
   notarizePpbP10: nn,
-  timeoutSlots: n
+  timeoutSlots: n,
+  // Leader windows, and those that lost a slot, with each failed
+  // window's root cause (its first skipped slot's). A failed window loses
+  // ~4 slots, so windows say how often things went wrong better than
+  // slots. Absent before 014ef4a.
+  windows: nn.optional(),
+  failedWindows: nn.optional(),
+  windowCauses: causes.nullable().optional().catch(null)
 };
 const consensusSchema = z.object({
   windowMinutes: z.number(),
@@ -134,7 +152,10 @@ const consensusSchema = z.object({
         sampleSkippedSlots: z.array(z.number()).optional().catch([]),
         slots: n,
         skipped: n,
-        skipCauses: causes
+        skipCauses: causes,
+        windows: nn.optional(),
+        failedWindows: nn.optional(),
+        windowCauses: causes.nullable().optional().catch(null)
       })
     )
     .catch([])
