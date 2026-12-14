@@ -1,4 +1,5 @@
 import Pager from 'components/common/Pager';
+import FeatherIcon from 'components/base/FeatherIcon';
 import { timeAgo, utcMinute } from 'helpers/utils';
 import { slotText } from 'helpers/slot';
 import SlotNumber from 'components/common/SlotNumber';
@@ -282,24 +283,24 @@ const SlotCell = ({
 };
 
 /** On the line between two consecutive windows, mid Window column: a
- *  small wedge hanging from the line - this window runs on into the
- *  next row's (the table runs back in time downward). */
+ *  small chevron chip - this window runs on into the next row's (the
+ *  table runs back in time downward). */
 const RunLink = () => (
   <span
+    className="d-inline-flex align-items-center justify-content-center rounded-circle border bg-body-emphasis text-primary"
     style={{
       position: 'absolute',
       left: '3.75rem',
       bottom: 0,
-      transform: 'translate(-50%, 100%)',
+      transform: 'translate(-50%, 50%)',
       zIndex: 2,
-      width: 0,
-      height: 0,
-      borderLeft: '5px solid transparent',
-      borderRight: '5px solid transparent',
-      borderTop: `5px solid ${new URLSearchParams(location.search).get('w') === 'grey' ? 'rgba(var(--vx-emphasis-color-rgb), 0.3)' : 'var(--vx-primary)'}`,
+      width: 12,
+      height: 12,
       pointerEvents: 'none'
     }}
-  />
+  >
+    <FeatherIcon icon="chevron-down" size={9} />
+  </span>
 );
 
 const DivergentSlotsTable = ({
