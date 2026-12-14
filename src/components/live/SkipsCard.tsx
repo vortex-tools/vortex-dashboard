@@ -1,4 +1,5 @@
 import SectionCard from 'components/common/SectionCard';
+import { IS_STAGING } from 'helpers/apiEndpoint';
 import UntrackedState from 'components/common/UntrackedState';
 import ValidatorLink from 'components/common/ValidatorLink';
 import { ClusterSkips, HIGH_SKIP_RATE } from 'hooks/useClusterSkips';
@@ -36,6 +37,9 @@ const SkipsCard = ({
     <SectionCard
       title="Skips, Last Hour"
       icon="slash"
+      // Who it's happening to, and why: Cluster Health (staging).
+      linkTo={IS_STAGING ? '/health' : undefined}
+      linkLabel="By cohort"
       info={`The cluster's skipped slots over the last hour, a cell per minute: green when quiet (paler the fewer), amber at ${pct(HIGH_SKIP_RATE)} or more and darker the higher (an epoch runs ~0.5%); hover a cell for its counts. Then the leaders that skipped most. A skipped slot is placed in time between the blocks around it; refreshed every 30 s, a few dozen slots behind the chain.`}
     >
       {!skips ? (

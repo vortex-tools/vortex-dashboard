@@ -434,7 +434,7 @@ export const SKELETON = {
   clusterHealth: [
     { stats: 5 },
     [full(390, 'chart')],
-    [full(422, 'block')],
+    [full(563, 'block')],
     [full(760)]
   ],
   // SFDP Exits (staging): four stats, the dropped validators' table.
