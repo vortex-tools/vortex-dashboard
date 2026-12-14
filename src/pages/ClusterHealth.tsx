@@ -26,7 +26,7 @@ import { HIGH_SKIP_RATE } from 'hooks/useClusterSkips';
 import { useAppContext } from 'providers/AppProvider';
 import { useMemo } from 'react';
 import { ButtonGroup, Col, Form, Row, ToggleButton } from 'react-bootstrap';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 
 echarts.use([
   LineChart,
@@ -45,23 +45,59 @@ const WINDOWS: Array<[minutes: number, bucket: number, label: string]> = [
   [360, 5, '6 hours']
 ];
 
-/** Skip causes, in the order shown: what each means, and its colour. */
-const CAUSES: Array<[keyof SkipCauses, string, BadgeBg, string]> = [
+/** Skip causes, in the order shown: what each means, its chip's tint
+ *  and its colour in bars and the chart. */
+const CAUSES: Array<
+  [
+    key: keyof SkipCauses,
+    label: string,
+    chip: BadgeBg,
+    why: string,
+    color: string
+  ]
+> = [
   [
     'ownVoteOnly',
     "Didn't reach voters",
     'danger',
-    'The leader built a block, but only its own notarize vote came back: its block never got to the other voters'
+    'The leader built a block, but only its own notarize vote came back: its block never got to the other voters',
+    'danger'
   ],
-  ['noBlock', 'No block', 'secondary', 'The leader produced no block'],
+  [
+    'leaderOffline',
+    'Leader offline',
+    'secondary',
+    'The leader cast no vote at all on the slot: down, not just slow',
+    'emphasis-color'
+  ],
+  [
+    'noBlock',
+    'No block',
+    'secondary',
+    'The leader was voting but no version of its block got a notarize vote',
+    'tertiary-color'
+  ],
   [
     'abandonedFork',
     'Lost fork',
     'info',
-    'The block got some notarize stake, but the skip certificate won'
+    'The block got some notarize stake, but the skip certificate won',
+    'info'
   ],
-  ['duplicate', 'Duplicate', 'warning', 'The leader produced two blocks'],
-  ['unknown', 'Unknown', 'secondary', 'Not classified yet']
+  [
+    'duplicate',
+    'Duplicate',
+    'warning',
+    'Notarize votes for two or more versions of the block',
+    'warning'
+  ],
+  [
+    'unknown',
+    'Unknown',
+    'secondary',
+    'Not classified yet, or no complete vote-pool record',
+    'quaternary-color'
+  ]
 ];
 
 const pct = (v: number | null | undefined, d = 1) =>
@@ -137,13 +173,13 @@ const CauseBar = ({ causes }: { causes: SkipCauses }) => {
         .map(([k, l]) => `${l}: ${causes[k]}`)
         .join(' · ')}
     >
-      {CAUSES.map(([k, , bg]) =>
+      {CAUSES.map(([k, , , , color]) =>
         causes[k] ? (
           <div
             key={k}
             style={{
               width: `${(causes[k] / total) * 100}%`,
-              background: getThemeColor(bg)
+              background: getThemeColor(color)
             }}
           />
         ) : null
@@ -164,7 +200,14 @@ const CohortCard = ({
   // Under 1% of the window's slots: a small sample, dimmed and not
   // flagged.
   const small = c.slotShare < 0.01;
-  const high = !small && (c.skipRate ?? 0) >= HIGH_SKIP_RATE;
+  // High: at 2%+, and (where the API says what's normal for it) at least
+  // twice its own rate last epoch - Raiku or no-builder leaders skip more
+  // every day.
+  const rate = c.skipRate ?? 0;
+  const high =
+    !small &&
+    rate >= HIGH_SKIP_RATE &&
+    (c.baselineSkipRate == null || rate >= 2 * c.baselineSkipRate);
   return (
     <div
       className={`h-100 bg-body-emphasis rounded border p-3 ${high ? 'border-warning' : ''} ${small ? 'opacity-50' : ''}`}
@@ -185,10 +228,18 @@ const CohortCard = ({
         </span>
       </div>
       <div className="fs-10 text-body-tertiary mb-2">
-        {c.leaders.toLocaleString()} leader{c.leaders === 1 ? '' : 's'} ·{' '}
-        {pct(c.slotShare, 0)} of slots · {c.skipped.toLocaleString()} of{' '}
-        {c.slots.toLocaleString()} skipped
+        {c.validators != null &&
+          `${c.validators.toLocaleString()} validators, `}
+        {c.leaders.toLocaleString()} led · {pct(c.slotShare, 0)} of slots ·{' '}
+        {c.skipped.toLocaleString()} of {c.slots.toLocaleString()} skipped
         {total ? ` (${pct(c.skipped / total, 0)} of all skips)` : ''}
+        {c.baselineSkipRate != null && (
+          <>
+            {' '}
+            · normal{' '}
+            {pct(c.baselineSkipRate, c.baselineSkipRate < 0.01 ? 2 : 1)}
+          </>
+        )}
       </div>
       <HeatStrip buckets={c.buckets} height={16} />
       <div className="mt-2">
@@ -235,20 +286,24 @@ const ClusterHealth = () => {
     const fast = data.buckets.map(b =>
       b.fast + b.slow ? (b.fast / (b.fast + b.slow)) * 100 : null
     );
-    // Shade the runs of buckets at the high skip rate.
-    const areas: Array<[{ xAxis: number }, { xAxis: number }]> = [];
+    // Shade the incidents: the API's (2%+ and twice the baseline), else
+    // the runs of buckets at the high skip rate.
+    const areas: Array<[{ xAxis: number }, { xAxis: number }]> = (
+      data.incidents ?? []
+    ).map(x => [{ xAxis: x.start * 1000 }, { xAxis: x.end * 1000 }]);
     let runStart: number | null = null;
-    data.buckets.forEach((b, i) => {
-      const high = skip[i] >= HIGH_SKIP_RATE * 100;
-      if (high && runStart == null) runStart = t[i];
-      if ((!high || i === data.buckets.length - 1) && runStart != null) {
-        areas.push([
-          { xAxis: runStart },
-          { xAxis: high ? t[i] + data.bucketMinutes * 60_000 : t[i] }
-        ]);
-        runStart = null;
-      }
-    });
+    if (!data.incidents)
+      data.buckets.forEach((b, i) => {
+        const high = skip[i] >= HIGH_SKIP_RATE * 100;
+        if (high && runStart == null) runStart = t[i];
+        if ((!high || i === data.buckets.length - 1) && runStart != null) {
+          areas.push([
+            { xAxis: runStart },
+            { xAxis: high ? t[i] + data.bucketMinutes * 60_000 : t[i] }
+          ]);
+          runStart = null;
+        }
+      });
     const muted = getThemeColor('tertiary-color');
     const grid = getThemeColor('border-color');
     return {
@@ -309,7 +364,11 @@ const ClusterHealth = () => {
           symbol: 'none',
           color: getThemeColor('warning'),
           areaStyle: { opacity: 0.2 },
-          data: t.map((x, i) => [x, +skip[i].toFixed(2)]),
+          // A partial bucket's rate swings on a few slots: left out.
+          data: t.map((x, i) => [
+            x,
+            data.buckets[i].partial ? null : +skip[i].toFixed(2)
+          ]),
           markArea: {
             silent: true,
             itemStyle: { color: getThemeColor('warning'), opacity: 0.08 },
@@ -333,16 +392,18 @@ const ClusterHealth = () => {
           lineStyle: { width: 1.25 },
           data: t.map((x, i) => [
             x,
-            fast[i] == null ? null : +fast[i]!.toFixed(1)
+            fast[i] == null || data.buckets[i].partial
+              ? null
+              : +fast[i]!.toFixed(1)
           ])
         },
-        ...CAUSES.map(([k, label, bg]) => ({
+        ...CAUSES.map(([k, label, , , color]) => ({
           name: label,
           type: 'bar',
           stack: 'causes',
           xAxisIndex: 1,
           yAxisIndex: 2,
-          color: getThemeColor(bg),
+          color: getThemeColor(color),
           barCategoryGap: '10%',
           data: data.buckets.map(b => [b.start * 1000, b.skipCauses[k]])
         }))
@@ -403,7 +464,7 @@ const ClusterHealth = () => {
                     ? 'warning'
                     : undefined
                 }
-                sublabel={`${data.totals.skipped.toLocaleString()} of ${data.totals.slots.toLocaleString()} slots`}
+                sublabel={`${data.totals.skipped.toLocaleString()} of ${data.totals.slots.toLocaleString()} slots${data.baselineSkipRate != null ? ` · ${pct(data.baselineSkipRate, data.baselineSkipRate < 0.01 ? 2 : 1)} last epoch` : ''}`}
               />
             </Col>
             <Col xs={6} lg>
@@ -444,10 +505,40 @@ const ClusterHealth = () => {
           <SectionCard
             title="Over Time"
             icon="activity"
-            info={`Per ${data.bucketMinutes === 1 ? 'minute' : `${data.bucketMinutes} minutes`}: the skip rate (amber; shaded where it's ${pct(HIGH_SKIP_RATE, 0)} or more) and the share of blocks fast-finalized (green, right axis), then the skips by cause.`}
+            info={`Per ${data.bucketMinutes === 1 ? 'minute' : `${data.bucketMinutes} minutes`}: the skip rate (amber) and the share of blocks fast-finalized (green, right axis), then the skips by cause. Shaded: incidents - runs at ${pct(HIGH_SKIP_RATE, 0)} or more and at least twice the last epoch's rate - each listed above the chart with the cohorts (of any cut) that skipped most above their own normal.`}
           >
+            {/* Each incident, and the cohorts that skipped most above
+                their own normal (any cut). */}
+            {(data.incidents ?? []).map(x => (
+              <div
+                key={x.start}
+                className="fs-9 mb-2 p-2 rounded bg-warning-subtle text-warning-emphasis"
+              >
+                <span className="fw-semibold">
+                  {hhmm(x.start)}–{hhmm(x.end)}
+                </span>{' '}
+                · peak {pct(x.peakSkipRate, 0)} · {x.skipped.toLocaleString()}{' '}
+                of {x.slots.toLocaleString()} slots skipped
+                {x.worstCohorts.length > 0 && (
+                  <>
+                    {' '}
+                    · worst:{' '}
+                    {x.worstCohorts.slice(0, 3).map((w, i) => (
+                      <span
+                        key={w.by + w.key}
+                        title={`${COHORT_CUTS.find(([k]) => k === w.by)?.[1] ?? w.by}: ${pct(w.skipRate, 1)} skipped against ${pct(w.baselineSkipRate, 1)} last epoch`}
+                      >
+                        {i ? ', ' : ''}
+                        {cohortName(w.by as CohortCut, w.key)} (+
+                        {w.excessSkipped.toLocaleString()} skips)
+                      </span>
+                    ))}
+                  </>
+                )}
+              </div>
+            ))}
             <div className="d-flex flex-wrap column-gap-3 fs-10 text-body-tertiary mb-1">
-              {CAUSES.map(([k, l, bg, why]) => (
+              {CAUSES.map(([k, l, , why, color]) => (
                 <span
                   key={k}
                   title={why}
@@ -458,7 +549,7 @@ const ClusterHealth = () => {
                     style={{
                       width: 8,
                       height: 8,
-                      background: getThemeColor(bg)
+                      background: getThemeColor(color)
                     }}
                   />
                   {l}
@@ -525,6 +616,7 @@ const ClusterHealth = () => {
                   <th>Provider</th>
                   <th className="text-end">Skipped</th>
                   <th>Causes</th>
+                  <th title="Its newest skipped slots, to look at">Slots</th>
                 </tr>
               </thead>
               <tbody>
@@ -540,23 +632,60 @@ const ClusterHealth = () => {
                         <span className="text-body-tertiary">—</span>
                       )}
                     </td>
-                    <td>{l.client ?? '—'}</td>
+                    <td className="text-nowrap">
+                      {l.client ?? '—'}
+                      {l.version && (
+                        <span className="text-body-tertiary fs-10">
+                          {' '}
+                          {l.version}
+                        </span>
+                      )}
+                    </td>
                     <td>{l.builder ?? '—'}</td>
-                    <td>{l.provider ?? '—'}</td>
+                    <td className="text-nowrap">
+                      {l.provider ?? '—'}
+                      {l.country && (
+                        <span className="text-body-tertiary fs-10">
+                          {' '}
+                          {l.country}
+                        </span>
+                      )}
+                      {l.doubleZero && (
+                        <Badge bg="info" className="ms-1" title="On DoubleZero">
+                          DZ
+                        </Badge>
+                      )}
+                    </td>
                     <td className="text-end text-nowrap">
                       {l.skipped}/{l.slots}{' '}
                       <span className="text-body-tertiary">
                         ({pct(l.skipped / Math.max(1, l.slots), 0)})
                       </span>
                     </td>
-                    <td className="text-nowrap">
+                    {/* Wraps: the chips would push the table past the card. */}
+                    <td style={{ minWidth: 220 }}>
                       {CAUSES.filter(([k]) => l.skipCauses[k]).map(
                         ([k, label, bg, why]) => (
-                          <Badge key={k} bg={bg} className="me-1" title={why}>
+                          <Badge
+                            key={k}
+                            bg={bg}
+                            className="me-1 mb-1"
+                            title={why}
+                          >
                             {label} {l.skipCauses[k]}
                           </Badge>
                         )
                       )}
+                    </td>
+                    <td className="text-nowrap fs-10">
+                      {(l.sampleSkippedSlots ?? []).slice(0, 3).map((x, i) => (
+                        <span key={x}>
+                          {i ? ' ' : ''}
+                          <Link to={`/slot/${x}`} className="font-monospace">
+                            {x}
+                          </Link>
+                        </span>
+                      ))}
                     </td>
                   </tr>
                 ))}

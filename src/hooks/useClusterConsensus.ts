@@ -4,56 +4,6 @@ import useLiveRefresh from 'hooks/useLiveRefresh';
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
 
-export type SkipCauses = {
-  noBlock: number;
-  ownVoteOnly: number;
-  abandonedFork: number;
-  duplicate: number;
-  unknown: number;
-};
-/** The counts every level shares: the window, a bucket, a cohort. */
-export type Totals = {
-  slots: number;
-  blocks: number;
-  skipped: number;
-  skipRate: number | null;
-  skipCauses: SkipCauses;
-  fast: number;
-  slow: number;
-  finalizedAsAncestor: number;
-  finalizationLagMsP50: number | null;
-  finalizationLagMsP90: number | null;
-  notarizePpbP50: number | null;
-  notarizePpbP10: number | null;
-  timeoutSlots: number;
-};
-export type ConsensusBucket = Totals & { start: number };
-export type Cohort = Totals & {
-  key: string;
-  leaders: number;
-  slotShare: number;
-  buckets: Array<{ start: number; slots: number; skipped: number }>;
-};
-export type ClusterConsensus = {
-  windowMinutes: number;
-  bucketMinutes: number;
-  fromTime: number;
-  toTime: number;
-  totals: Totals;
-  buckets: ConsensusBucket[];
-  cohorts: { by: string; groups: Cohort[] };
-  topLeaders: Array<{
-    identity: string;
-    name: string | null;
-    client: string | null;
-    builder: string | null;
-    provider: string | null;
-    slots: number;
-    skipped: number;
-    skipCauses: SkipCauses;
-  }>;
-};
-
 export const COHORT_CUTS = [
   ['builder', 'Builder'],
   ['client', 'Client'],
@@ -71,6 +21,8 @@ const nn = z.number().nullable().catch(null);
 const causes = z
   .object({
     noBlock: n,
+    // Split from noBlock: the leader cast no vote at all on the slot.
+    leaderOffline: n,
     ownVoteOnly: n,
     abandonedFork: n,
     duplicate: n,
@@ -78,11 +30,13 @@ const causes = z
   })
   .catch({
     noBlock: 0,
+    leaderOffline: 0,
     ownVoteOnly: 0,
     abandonedFork: 0,
     duplicate: 0,
     unknown: 0
   });
+/** The counts every level shares: the window, a bucket, a cohort. */
 const totals = {
   slots: n,
   blocks: n,
@@ -103,8 +57,47 @@ const consensusSchema = z.object({
   bucketMinutes: z.number(),
   fromTime: n,
   toTime: n,
+  // The last completed epoch's skip rate: what "normal" is.
+  baselineEpoch: nn.optional(),
+  baselineSkipRate: nn.optional(),
   totals: z.object(totals),
-  buckets: z.array(z.object({ start: z.number(), ...totals })).catch([]),
+  buckets: z
+    .array(
+      z.object({
+        start: z.number(),
+        // The window covers only part of it (the newest, the oldest).
+        partial: z.boolean().optional().catch(false),
+        ...totals
+      })
+    )
+    .catch([]),
+  // Runs of buckets at 2%+ and twice the baseline, with the cohorts (any
+  // cut) that skipped most above their own baseline.
+  incidents: z
+    .array(
+      z.object({
+        start: z.number(),
+        end: z.number(),
+        slots: n,
+        skipped: n,
+        peakSkipRate: nn,
+        worstCohorts: z
+          .array(
+            z.object({
+              by: z.string(),
+              key: z.string(),
+              slots: n,
+              skipped: n,
+              skipRate: nn,
+              baselineSkipRate: nn,
+              excessSkipped: n
+            })
+          )
+          .catch([])
+      })
+    )
+    .optional()
+    .catch([]),
   cohorts: z.object({
     by: z.string(),
     groups: z
@@ -113,6 +106,9 @@ const consensusSchema = z.object({
           key: z.string(),
           leaders: n,
           slotShare: n,
+          validators: nn.optional(),
+          stakeShare: nn.optional(),
+          baselineSkipRate: nn.optional(),
           ...totals,
           buckets: z
             .array(z.object({ start: z.number(), slots: n, skipped: n }))
@@ -129,6 +125,13 @@ const consensusSchema = z.object({
         client: z.string().nullable().catch(null),
         builder: z.string().nullable().catch(null),
         provider: z.string().nullable().catch(null),
+        version: z.string().nullable().optional().catch(null),
+        country: z.string().nullable().optional().catch(null),
+        doubleZero: z.boolean().nullable().optional().catch(null),
+        stakeShare: nn.optional(),
+        skipRate: nn.optional(),
+        // Up to five, newest first: for /slot links.
+        sampleSkippedSlots: z.array(z.number()).optional().catch([]),
         slots: n,
         skipped: n,
         skipCauses: causes
@@ -136,6 +139,9 @@ const consensusSchema = z.object({
     )
     .catch([])
 });
+export type ClusterConsensus = z.infer<typeof consensusSchema>;
+export type SkipCauses = z.infer<typeof causes>;
+export type Cohort = ClusterConsensus['cohorts']['groups'][number];
 
 /** Re-read this often while visible. */
 const REFRESH_MS = 30_000;
@@ -158,7 +164,7 @@ const useClusterConsensus = (
       bucketMinutes,
       by
     })
-      .then(j => consensusSchema.parse(j) as ClusterConsensus)
+      .then(j => consensusSchema.parse(j))
       .catch(() => null)
       .then(setData);
   useEffect(() => {

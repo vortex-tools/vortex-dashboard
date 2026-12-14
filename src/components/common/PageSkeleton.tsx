@@ -433,8 +433,9 @@ export const SKELETON = {
   // Cluster Health (staging): five stats, the timeline, cohorts, leaders.
   clusterHealth: [
     { stats: 5 },
-    [full(390, 'chart')],
-    [full(563, 'block')],
+    // Over Time with one incident line above the chart.
+    [full(434, 'chart')],
+    [full(584, 'block')],
     [full(760)]
   ],
   // SFDP Exits (staging): four stats, the dropped validators' table.
