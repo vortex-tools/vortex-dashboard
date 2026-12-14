@@ -103,7 +103,8 @@ const SkipsCard = ({
                   <span
                     title={`${t.skipped} of its ${t.slots} leader slots in the hour`}
                   >
-                    {t.skipped}/{t.slots}
+                    {t.skipped}/{t.slots} (
+                    {t.slots ? Math.round((t.skipped / t.slots) * 100) : 0}%)
                   </span>
                 </span>
               ))}
