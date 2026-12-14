@@ -46,7 +46,10 @@ const SkipsCard = ({
   const { getThemeColor } = useAppContext();
   const [range, setRange] = useState(60);
   // The cell the readout shows: the one hovered, else the one tapped
-  // (pinned, so a phone can read it too); none: the range's totals.
+  // (pinned, so a phone can read it too); none: the range's totals. Kept
+  // as a moment (the cell's middle), shown as the cell that holds it, so
+  // a refresh that moves the cells keeps the same stretch of time (the
+  // API places them from the request's time; aged out: the totals).
   const [hovered, setHovered] = useState<number | null>(null);
   const [pinned, setPinned] = useState<number | null>(null);
   // The range on screen: the hour is the page's read (shared, no second
@@ -57,6 +60,10 @@ const SkipsCard = ({
   const skips = range === 60 ? hour : other;
   const [, , phrase] = RANGES.find(([m]) => m === range) ?? RANGES[0];
   const buckets = skips?.buckets ?? [];
+  /** A cell's length, s; whether a cell holds the moment t. */
+  const span = (skips?.bucketMinutes ?? 1) * 60;
+  const holds = (t: number) => (b: { start: number }) =>
+    b.start <= t && t < b.start + span;
   const warn = getThemeColor('warning');
   const ok = getThemeColor('success');
   return (
@@ -104,7 +111,7 @@ const SkipsCard = ({
               tapped - in the card, not a tooltip, so a phone gets it. */}
           {(() => {
             const at = hovered ?? pinned;
-            const b = at != null ? buckets[at] : null;
+            const b = at == null ? null : (buckets.find(holds(at)) ?? null);
             const r = b
               ? b.slots
                 ? b.skipped / b.slots
@@ -136,16 +143,18 @@ const SkipsCard = ({
                     </>
                   )}
                 </span>
-                {pinned != null && hovered == null && (
-                  <button
-                    type="button"
-                    className="btn btn-link btn-sm p-0 ms-auto fs-9 text-decoration-none"
-                    onClick={() => setPinned(null)}
-                    aria-label="Back to the totals"
-                  >
-                    ×
-                  </button>
-                )}
+                {pinned != null &&
+                  hovered == null &&
+                  buckets.some(holds(pinned)) && (
+                    <button
+                      type="button"
+                      className="btn btn-link btn-sm p-0 ms-auto fs-9 text-decoration-none"
+                      onClick={() => setPinned(null)}
+                      aria-label="Back to the totals"
+                    >
+                      ×
+                    </button>
+                  )}
               </div>
             );
           })()}
@@ -156,7 +165,7 @@ const SkipsCard = ({
             style={{ gap: 'clamp(1px, 0.3vw, 4px)' }}
             onMouseLeave={() => setHovered(null)}
           >
-            {buckets.map((b, i) => {
+            {buckets.map(b => {
               const r = b.slots ? b.skipped / b.slots : 0;
               const high = r >= HIGH_SKIP_RATE;
               return (
@@ -165,17 +174,23 @@ const SkipsCard = ({
                   key={b.start}
                   className="flex-grow-1 rounded-1 border-0 p-0"
                   aria-label={`${hhmm(b.start)}: ${b.skipped} of ${b.slots} slots skipped`}
-                  aria-pressed={pinned === i}
-                  onMouseEnter={() => setHovered(i)}
+                  aria-pressed={pinned != null && holds(pinned)(b)}
+                  onMouseEnter={() => setHovered(b.start + span / 2)}
                   // Tap: pin it (tap again to let go).
-                  onClick={() => setPinned(p => (p === i ? null : i))}
+                  onClick={() =>
+                    setPinned(p =>
+                      p != null && holds(p)(b) ? null : b.start + span / 2
+                    )
+                  }
                   style={{
                     height: 28,
                     minWidth: 1,
-                    // The cell the readout shows.
+                    // The cell the readout shows: a ring of its own color
+                    // (at its opacity), so it just grows a little.
                     boxShadow:
-                      (hovered ?? pinned) === i
-                        ? `0 0 0 2px ${getThemeColor('emphasis-color')}`
+                      (hovered ?? pinned) != null &&
+                      holds((hovered ?? pinned)!)(b)
+                        ? `0 0 0 2px ${high ? warn : ok}`
                         : undefined,
                     background: high ? warn : ok,
                     opacity: high
