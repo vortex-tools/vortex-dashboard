@@ -15,15 +15,14 @@ import PageSkeleton, { SKELETON } from 'components/common/PageSkeleton';
 import SectionCard from 'components/common/SectionCard';
 import StatCard from 'components/common/StatCard';
 import ValidatorLink from 'components/common/ValidatorLink';
-import WarningBanner from 'components/common/WarningBanner';
-import {
+import UntrackedState from 'components/common/UntrackedState';
+import useClusterConsensus, {
   COHORT_CUTS,
   Cohort,
   CohortCut,
   SkipCauses
-} from 'helpers/consensusMock';
+} from 'hooks/useClusterConsensus';
 import { HIGH_SKIP_RATE } from 'hooks/useClusterSkips';
-import useClusterConsensus from 'hooks/useClusterConsensus';
 import { useAppContext } from 'providers/AppProvider';
 import { useMemo } from 'react';
 import { ButtonGroup, Col, Form, Row, ToggleButton } from 'react-bootstrap';
@@ -110,6 +109,20 @@ const HeatStrip = ({
   );
 };
 
+/** A cohort's display name: the API gives its key (a builder or client
+ *  name, a country code...); DoubleZero's are connected / not connected,
+ *  'unknown' where the directory doesn't say. */
+const cohortName = (by: CohortCut, key: string) =>
+  key === 'unknown'
+    ? 'Unknown'
+    : by === 'doubleZero'
+      ? key === 'connected'
+        ? 'On DoubleZero'
+        : 'Not on DoubleZero'
+      : by === 'builder' && key === 'none'
+        ? 'No known builder'
+        : key;
+
 /** A bar split by skip cause. */
 const CauseBar = ({ causes }: { causes: SkipCauses }) => {
   const { getThemeColor } = useAppContext();
@@ -138,14 +151,32 @@ const CauseBar = ({ causes }: { causes: SkipCauses }) => {
   );
 };
 
-const CohortCard = ({ c, total }: { c: Cohort; total: number }) => {
-  const high = (c.skipRate ?? 0) >= HIGH_SKIP_RATE;
+const CohortCard = ({
+  c,
+  by,
+  total
+}: {
+  c: Cohort;
+  by: CohortCut;
+  total: number;
+}) => {
+  // Under 1% of the window's slots: a small sample, dimmed and not
+  // flagged.
+  const small = c.slotShare < 0.01;
+  const high = !small && (c.skipRate ?? 0) >= HIGH_SKIP_RATE;
   return (
     <div
-      className={`h-100 bg-body-emphasis rounded border p-3 ${high ? 'border-warning' : ''}`}
+      className={`h-100 bg-body-emphasis rounded border p-3 ${high ? 'border-warning' : ''} ${small ? 'opacity-50' : ''}`}
+      title={
+        small
+          ? 'Under 1% of the window\u2019s slots: a small sample'
+          : undefined
+      }
     >
       <div className="d-flex justify-content-between align-items-baseline gap-2">
-        <span className="fw-semibold text-truncate">{c.name}</span>
+        <span className="fw-semibold text-truncate">
+          {cohortName(by, c.key)}
+        </span>
         <span
           className={`fs-7 fw-bold font-monospace ${high ? 'text-warning-emphasis' : ''}`}
         >
@@ -153,9 +184,9 @@ const CohortCard = ({ c, total }: { c: Cohort; total: number }) => {
         </span>
       </div>
       <div className="fs-10 text-body-tertiary mb-2">
-        {c.validators.toLocaleString()} validators · {pct(c.stakeShare, 0)} of
-        stake · {c.skipped.toLocaleString()} of {c.slots.toLocaleString()} slots
-        skipped
+        {c.leaders.toLocaleString()} leader{c.leaders === 1 ? '' : 's'} ·{' '}
+        {pct(c.slotShare, 0)} of slots · {c.skipped.toLocaleString()} of{' '}
+        {c.slots.toLocaleString()} skipped
         {total ? ` (${pct(c.skipped / total, 0)} of all skips)` : ''}
       </div>
       <HeatStrip buckets={c.buckets} height={16} />
@@ -164,19 +195,18 @@ const CohortCard = ({ c, total }: { c: Cohort; total: number }) => {
       </div>
       <div className="fs-10 text-body-tertiary mt-2">
         Fast {pct(c.fast / Math.max(1, c.fast + c.slow), 0)} · lag p50{' '}
-        {c.lagMsP50 ?? '—'} ms
+        {c.finalizationLagMsP50 ?? '—'} ms
       </div>
     </div>
   );
 };
 
 /**
- * Cluster Health (staging mockup): the cluster's consensus over the last
+ * Cluster Health (staging): the cluster's consensus over the last
  * 5 minutes to 6 hours at a glance, and split by validator cohorts
  * (builder, client, provider, DoubleZero...), so an incident like
  * 2026-12-14's - Harmonic-built and DoubleZero leaders' blocks not
- * reaching voters - is obvious at once. From /cluster/consensus
- * (vortex-data, planned); placeholder data until it's served.
+ * reaching voters - is obvious at once. From /cluster/consensus.
  */
 const ClusterHealth = () => {
   const { getThemeColor } = useAppContext();
@@ -193,7 +223,7 @@ const ClusterHealth = () => {
       },
       { replace: true }
     );
-  const { data, mock } = useClusterConsensus(win[0], win[1], by);
+  const data = useClusterConsensus(win[0], win[1], by);
 
   const option = useMemo(() => {
     if (!data) return null;
@@ -354,13 +384,11 @@ const ClusterHealth = () => {
           <BackLink to="/status" label="Live status" />
         </div>
       </div>
-      {mock && (
-        <WarningBanner>
-          Mockup: placeholder data (an incident like 2026-12-14's, ~38 to 18
-          minutes ago) until vortex-data serves /cluster/consensus.
-        </WarningBanner>
-      )}
-      {!data || !option ? (
+      {data === null ? (
+        <UntrackedState>
+          Consensus health isn&apos;t available from this API right now.
+        </UntrackedState>
+      ) : !data || !option ? (
         <PageSkeleton rows={SKELETON.clusterHealth} />
       ) : (
         <div className="d-flex flex-column gap-3">
@@ -387,15 +415,20 @@ const ClusterHealth = () => {
             <Col xs={6} lg>
               <StatCard
                 label="Finalization Lag"
-                value={`${data.totals.finalizationLagMs.p50 ?? '—'} ms`}
-                sublabel={`p90 ${data.totals.finalizationLagMs.p90 ?? '—'} ms`}
+                value={`${data.totals.finalizationLagMsP50 ?? '—'} ms`}
+                sublabel={`p90 ${data.totals.finalizationLagMsP90 ?? '—'} ms`}
               />
             </Col>
             <Col xs={6} lg>
               <StatCard
                 label="Notarize Stake"
-                value={pct((data.totals.notarizeStakePpb.p50 ?? 0) / 1e9, 1)}
-                sublabel={`p10 ${pct((data.totals.notarizeStakePpb.p10 ?? 0) / 1e9, 1)}, per block`}
+                value={pct(
+                  data.totals.notarizePpbP50 == null
+                    ? null
+                    : data.totals.notarizePpbP50 / 1e9,
+                  1
+                )}
+                sublabel={`p10 ${pct(data.totals.notarizePpbP10 == null ? null : data.totals.notarizePpbP10 / 1e9, 1)}, per block`}
               />
             </Col>
             <Col xs={6} lg>
@@ -453,18 +486,27 @@ const ClusterHealth = () => {
               >
                 {COHORT_CUTS.map(([k, l]) => (
                   <option key={k} value={k}>
-                    By {l.toLowerCase()}
+                    By {k === 'doubleZero' ? l : l.toLowerCase()}
                   </option>
                 ))}
               </Form.Select>
             }
           >
             <Row className="g-3">
-              {data.cohorts.groups.map(c => (
-                <Col key={c.key} xs={12} md={6} xl={4}>
-                  <CohortCard c={c} total={allSkips} />
-                </Col>
-              ))}
+              {[...data.cohorts.groups]
+                // By their share of the window's skips (a tiny cohort's
+                // rate is noise: Raiku's 1 leader, 8 slots); the API
+                // sorts by slots.
+                .sort(
+                  (a, b) =>
+                    b.skipped - a.skipped ||
+                    (b.skipRate ?? 0) - (a.skipRate ?? 0)
+                )
+                .map(c => (
+                  <Col key={c.key} xs={12} md={6} xl={4}>
+                    <CohortCard c={c} by={by} total={allSkips} />
+                  </Col>
+                ))}
             </Row>
           </SectionCard>
 
@@ -488,10 +530,14 @@ const ClusterHealth = () => {
                 {data.topLeaders.map(l => (
                   <tr key={l.identity + l.skipped}>
                     <td className="text-nowrap">
-                      <ValidatorLink address={l.identity}>
-                        {l.name ??
-                          `${l.identity.slice(0, 6)}…${l.identity.slice(-4)}`}
-                      </ValidatorLink>
+                      {l.identity ? (
+                        <ValidatorLink address={l.identity}>
+                          {l.name ||
+                            `${l.identity.slice(0, 6)}…${l.identity.slice(-4)}`}
+                        </ValidatorLink>
+                      ) : (
+                        <span className="text-body-tertiary">—</span>
+                      )}
                     </td>
                     <td>{l.client ?? '—'}</td>
                     <td>{l.builder ?? '—'}</td>

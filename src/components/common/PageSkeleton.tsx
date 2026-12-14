@@ -430,7 +430,7 @@ export const SKELETON = {
     [full(182)]
   ],
   simds: [{ stats: 4 }, [full(923)]],
-  // Cluster Health (staging mockup): five stats, the timeline, cohorts.
+  // Cluster Health (staging): five stats, the timeline, cohorts, leaders.
   clusterHealth: [
     { stats: 5 },
     [full(390, 'chart')],

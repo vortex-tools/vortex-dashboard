@@ -42,9 +42,9 @@ const clusterPages = (alpenglowActive: boolean): Route[] => [
   ...(alpenglowActive
     ? [{ name: 'Status', icon: 'radio', path: '/status' }]
     : []),
-  // Consensus by cohort over minutes to hours (staging mockup).
+  // Consensus by cohort over minutes to hours (staging).
   ...(IS_STAGING && alpenglowActive
-    ? [{ name: 'Cluster Health', icon: 'heart', path: '/health' }]
+    ? [{ name: 'Cluster Health', icon: 'shield', path: '/health' }]
     : []),
   // Client upgrade progress.
   { name: 'Versions', icon: 'activity', path: '/client-versions' },
