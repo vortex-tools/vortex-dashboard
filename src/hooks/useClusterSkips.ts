@@ -16,6 +16,10 @@ const skipsSchema = z.object({
     .array(
       z.object({
         start: z.number(),
+        // The window covers only part of it: the oldest and the newest
+        // (still filling) when buckets sit on the clock (vortex-data
+        // ced37de; before it, every bucket was whole and none said so).
+        partial: z.boolean().optional().catch(false),
         slots: z.number().catch(0),
         skipped: z.number().catch(0)
       })

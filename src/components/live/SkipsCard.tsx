@@ -59,7 +59,11 @@ const SkipsCard = ({
   if (hour === null) return null;
   const skips = range === 60 ? hour : other;
   const [, , phrase] = RANGES.find(([m]) => m === range) ?? RANGES[0];
-  const buckets = skips?.buckets ?? [];
+  // The cells: buckets on the clock, so a refresh adds one at the end and
+  // the rest stay put. The oldest one the window only clips is left out
+  // (60 cells, not 61); the newest, still filling, runs to now.
+  const all = skips?.buckets ?? [];
+  const buckets = all.length > 1 && all[0].partial ? all.slice(1) : all;
   /** A cell's length, s; whether a cell holds the moment t. */
   const span = (skips?.bucketMinutes ?? 1) * 60;
   const holds = (t: number) => (b: { start: number }) =>
@@ -131,7 +135,9 @@ const SkipsCard = ({
                     <>
                       <span className="text-body fw-semibold">
                         {hhmm(b.start)}–
-                        {hhmm(b.start + skips.bucketMinutes * 60)}
+                        {b === buckets[buckets.length - 1] && b.partial
+                          ? 'now'
+                          : hhmm(b.start + skips.bucketMinutes * 60)}
                       </span>
                       : {b.skipped.toLocaleString()} of{' '}
                       {b.slots.toLocaleString()} slots skipped
