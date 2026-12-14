@@ -634,13 +634,14 @@ const ClusterHealth = () => {
           >
             <Row className="g-3">
               {[...data.cohorts.groups]
-                // By their share of the window's skips (a tiny cohort's
-                // rate is noise: Raiku's 1 leader, 8 slots); the API
-                // sorts by slots.
+                // Worst rate first (the one on each card: failed windows,
+                // else skipped slots). Cohorts under 1% of slots (dimmed)
+                // after the rest: one or two leaders' rate is noise.
                 .sort(
                   (a, b) =>
-                    b.skipped - a.skipped ||
-                    (b.skipRate ?? 0) - (a.skipRate ?? 0)
+                    Number(a.slotShare < 0.01) - Number(b.slotShare < 0.01) ||
+                    (failRate(b) ?? 0) - (failRate(a) ?? 0) ||
+                    b.skipped - a.skipped
                 )
                 .map(c => (
                   <Col key={c.key} xs={12} md={6} xl={4}>
