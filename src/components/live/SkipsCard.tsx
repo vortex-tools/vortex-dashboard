@@ -19,13 +19,6 @@ const hhmm = (t: number) =>
 /** Leaders named under the strip. */
 const TOP = 3;
 
-/**
- * The last hour's skips (/cluster/skips) as a heat strip, a cell per
- * minute like the Live Slots dots: green when quiet, amber at the "high"
- * rate and darker the higher it goes - so a run of skips the live views
- * only flash past shows when it started, how long it lasted and how bad
- * it got. Then the leaders that skipped most.
- */
 /** The look-backs offered: minutes, label, and how the strip's start
  *  reads. */
 const RANGES: Array<[minutes: number, label: string, phrase: string]> = [
@@ -34,6 +27,14 @@ const RANGES: Array<[minutes: number, label: string, phrase: string]> = [
   [1440, '1 day', 'the last day']
 ];
 
+/**
+ * The cluster's skips (/cluster/skips) over the picked range as a heat
+ * strip of 60 cells, like the Live Slots dots: green when quiet, amber at
+ * the "high" rate and darker the higher it goes - so a run of skips the
+ * live views only flash past shows when it started, how long it lasted
+ * and how bad it got. Hover or tap a cell for its figures. Then the
+ * leaders that skipped most.
+ */
 const SkipsCard = ({
   hour,
   nameOf
@@ -44,6 +45,10 @@ const SkipsCard = ({
 }) => {
   const { getThemeColor } = useAppContext();
   const [range, setRange] = useState(60);
+  // The cell the readout shows: the one hovered, else the one tapped
+  // (pinned, so a phone can read it too); none: the range's totals.
+  const [hovered, setHovered] = useState<number | null>(null);
+  const [pinned, setPinned] = useState<number | null>(null);
   // The range on screen: the hour is the page's read (shared, no second
   // request); another range is read when picked.
   const other = useClusterSkips(range);
@@ -69,7 +74,10 @@ const SkipsCard = ({
               variant="soft-secondary"
               value={m}
               checked={range === m}
-              onChange={() => setRange(m)}
+              onChange={() => {
+                setRange(m);
+                setPinned(null);
+              }}
             >
               {label}
             </ToggleButton>
@@ -79,7 +87,7 @@ const SkipsCard = ({
       // Who it's happening to, and why: Cluster Health (staging).
       linkTo={IS_STAGING ? '/health' : undefined}
       linkLabel="By cohort"
-      info={`The cluster's skipped slots over the last hour, 6 hours or day, in 60 cells (a minute, 6 minutes or 24 minutes each): green when quiet (paler the fewer), amber at ${pct(HIGH_SKIP_RATE)} or more and darker the higher (an epoch runs ~0.5%); hover a cell for its counts. Then the leaders that skipped most. A skipped slot is placed in time between the blocks around it; refreshed every 30 s, a few dozen slots behind the chain.`}
+      info={`The cluster's skipped slots over the last hour, 6 hours or day, in 60 cells (a minute, 6 minutes or 24 minutes each) - hover a cell (or tap it) for its figures above the strip: green when quiet (paler the fewer), amber at ${pct(HIGH_SKIP_RATE)} or more and darker the higher (an epoch runs ~0.5%). Then the leaders that skipped most. A skipped slot is placed in time between the blocks around it; refreshed every 30 s, a few dozen slots behind the chain.`}
     >
       {skips === undefined ? (
         <div style={{ height: 86 }} />
@@ -92,40 +100,83 @@ const SkipsCard = ({
         <UntrackedState>No slots recorded in {phrase}.</UntrackedState>
       ) : (
         <>
-          <div className="d-flex align-items-baseline gap-2 mb-2">
-            <span
-              className={`fs-7 fw-bold font-monospace ${
-                (skips.skipRate ?? 0) >= HIGH_SKIP_RATE
-                  ? 'text-warning-emphasis'
-                  : ''
-              }`}
-            >
-              {pct(skips.skipRate ?? 0)}
-            </span>
-            <span className="fs-9 text-body-tertiary">
-              {skips.skipped.toLocaleString()} of {skips.slots.toLocaleString()}{' '}
-              slots skipped in {phrase}
-            </span>
-          </div>
+          {/* The readout: the range's totals, or the cell hovered /
+              tapped - in the card, not a tooltip, so a phone gets it. */}
+          {(() => {
+            const at = hovered ?? pinned;
+            const b = at != null ? buckets[at] : null;
+            const r = b
+              ? b.slots
+                ? b.skipped / b.slots
+                : null
+              : (skips.skipRate ?? 0);
+            return (
+              <div className="d-flex align-items-baseline gap-2 mb-2">
+                <span
+                  className={`fs-7 fw-bold font-monospace ${
+                    (r ?? 0) >= HIGH_SKIP_RATE ? 'text-warning-emphasis' : ''
+                  }`}
+                >
+                  {r == null ? '—' : pct(r)}
+                </span>
+                <span className="fs-9 text-body-tertiary text-truncate">
+                  {b ? (
+                    <>
+                      <span className="text-body fw-semibold">
+                        {hhmm(b.start)}–
+                        {hhmm(b.start + skips.bucketMinutes * 60)}
+                      </span>
+                      : {b.skipped.toLocaleString()} of{' '}
+                      {b.slots.toLocaleString()} slots skipped
+                    </>
+                  ) : (
+                    <>
+                      {skips.skipped.toLocaleString()} of{' '}
+                      {skips.slots.toLocaleString()} slots skipped in {phrase}
+                    </>
+                  )}
+                </span>
+                {pinned != null && hovered == null && (
+                  <button
+                    type="button"
+                    className="btn btn-link btn-sm p-0 ms-auto fs-9 text-decoration-none"
+                    onClick={() => setPinned(null)}
+                    aria-label="Back to the totals"
+                  >
+                    ×
+                  </button>
+                )}
+              </div>
+            );
+          })()}
           <div
             className="d-flex"
             // 60 cells: a gap that narrows with the screen, so a phone
             // fits them all.
             style={{ gap: 'clamp(1px, 0.3vw, 4px)' }}
-            role="img"
-            aria-label="Skip rate per minute over the last hour"
+            onMouseLeave={() => setHovered(null)}
           >
-            {buckets.map(b => {
+            {buckets.map((b, i) => {
               const r = b.slots ? b.skipped / b.slots : 0;
               const high = r >= HIGH_SKIP_RATE;
               return (
-                <div
+                <button
+                  type="button"
                   key={b.start}
-                  className="flex-grow-1 rounded-1"
-                  title={`${hhmm(b.start)}: ${b.skipped.toLocaleString()} of ${b.slots.toLocaleString()} slots skipped (${b.slots ? pct(r) : '—'})`}
+                  className="flex-grow-1 rounded-1 border-0 p-0"
+                  aria-label={`${hhmm(b.start)}: ${b.skipped} of ${b.slots} slots skipped`}
+                  aria-pressed={pinned === i}
+                  onMouseEnter={() => setHovered(i)}
+                  // Tap: pin it (tap again to let go).
+                  onClick={() => setPinned(p => (p === i ? null : i))}
                   style={{
                     height: 28,
                     minWidth: 1,
+                    // The cell the readout shows.
+                    boxShadow:
+                      (hovered ?? pinned) === i
+                        ? `0 0 0 2px ${getThemeColor('emphasis-color')}`
+                        : undefined,
                     background: high ? warn : ok,
                     opacity: high
                       ? 0.35 + 0.65 * Math.min(1, r / (HIGH_SKIP_RATE * 2))
