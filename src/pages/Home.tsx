@@ -1,3 +1,4 @@
+import useClusterSkips, { HIGH_SKIP_RATE } from 'hooks/useClusterSkips';
 import EpochProgressSublabel from 'components/common/EpochProgressSublabel';
 import SlotNumber from 'components/common/SlotNumber';
 import useCluster from 'hooks/useCluster';
@@ -268,6 +269,8 @@ const Home = () => {
   }, [context, currentEpoch]);
 
   const slotSeconds = live.progress?.slotSeconds;
+  // The last hour's skips (shared with /status).
+  const skips = useClusterSkips();
   const skipRate =
     totals?.processedSlots && totals.skippedSlots != null
       ? totals.skippedSlots / totals.processedSlots
@@ -324,17 +327,33 @@ const Home = () => {
                 halt ? (
                   `since ${formatDuration(Date.now() / 1000 - halt.since)} ago`
                 ) : snapshot ? (
-                  <span
-                    className={
-                      snapshot.delinquentShare > 0.05
-                        ? 'text-warning-emphasis'
-                        : undefined
-                    }
-                    title={`${compactSol(snapshot.delinquentShare * snapshot.total)} of ${compactSol(snapshot.total)} active stake${skipRate != null ? ` · skip rate ${(skipRate * 100).toFixed(1)}% this epoch` : ''}`}
-                  >
-                    {(snapshot.delinquentShare * 100).toFixed(2)}% stake
-                    delinquent
-                  </span>
+                  <>
+                    <span
+                      className={
+                        snapshot.delinquentShare > 0.05
+                          ? 'text-warning-emphasis'
+                          : undefined
+                      }
+                      title={`${compactSol(snapshot.delinquentShare * snapshot.total)} of ${compactSol(snapshot.total)} active stake${skipRate != null ? ` · skip rate ${(skipRate * 100).toFixed(1)}% this epoch` : ''}`}
+                    >
+                      {(snapshot.delinquentShare * 100).toFixed(2)}% delinquent
+                    </span>
+                    {/* The last hour's skip rate: amber when it's high, so
+                        a run of skips shows here, not just on /status. */}
+                    {skips?.skipRate != null && (
+                      <span
+                        className={
+                          skips.skipRate >= HIGH_SKIP_RATE
+                            ? 'text-warning-emphasis'
+                            : undefined
+                        }
+                        title={`${skips.skipped.toLocaleString()} of ${skips.slots.toLocaleString()} slots skipped in the last hour`}
+                      >
+                        {' '}
+                        · {(skips.skipRate * 100).toFixed(1)}% skipped (1 h)
+                      </span>
+                    )}
+                  </>
                 ) : undefined
               }
               linkTo="/status"

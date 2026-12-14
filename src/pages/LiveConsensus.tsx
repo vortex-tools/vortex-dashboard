@@ -28,6 +28,8 @@ import AnnouncementsTable, {
 import { formatDuration as duration } from 'helpers/utils';
 import { clusterHaltOf, useEpochLive } from 'hooks/useIngestion';
 import useLiveConsensus from 'hooks/useLiveConsensus';
+import useClusterSkips, { HIGH_SKIP_RATE } from 'hooks/useClusterSkips';
+import SkipsCard from 'components/live/SkipsCard';
 import { LiveSlot, SlotInfo } from 'providers/vortex-schemas';
 import { VortexDataContext } from 'providers/VortexDataProvider';
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
@@ -516,6 +518,8 @@ const LiveConsensus = () => {
         : [],
     [range]
   );
+  // The last hour's skips: the look-back the slots on screen can't give.
+  const skips = useClusterSkips();
   const stats = useMemo(() => {
     const known = slots
       .filter(s => dataEnd == null || s <= dataEnd)
@@ -685,13 +689,31 @@ const LiveConsensus = () => {
             <Row className="g-3">
               <Col xs={6} md>
                 <StatCard
-                  label="Recent Skip Rate"
+                  label="Skip Rate, Last Hour"
+                  // The hour (/cluster/skips), not just the slots on screen
+                  // (~10 s), which a run of skips flashes through.
                   value={
-                    stats.known
-                      ? `${((stats.skipped / stats.known) * 100).toFixed(1)}%`
-                      : '—'
+                    skips?.skipRate != null ? (
+                      <span
+                        className={
+                          skips.skipRate >= HIGH_SKIP_RATE
+                            ? 'text-warning-emphasis'
+                            : undefined
+                        }
+                      >
+                        {(skips.skipRate * 100).toFixed(2)}%
+                      </span>
+                    ) : stats.known ? (
+                      `${((stats.skipped / stats.known) * 100).toFixed(1)}%`
+                    ) : (
+                      '—'
+                    )
                   }
-                  sublabel={`${stats.skipped} of the last ${stats.known} slots`}
+                  sublabel={
+                    skips?.skipRate != null
+                      ? `${skips.skipped.toLocaleString()} of ${skips.slots.toLocaleString()} slots · on screen ${stats.known ? `${((stats.skipped / stats.known) * 100).toFixed(1)}%` : '—'}`
+                      : `${stats.skipped} of the last ${stats.known} slots`
+                  }
                 />
               </Col>
               <Col xs={6} md>
@@ -736,6 +758,8 @@ const LiveConsensus = () => {
                 />
               </Col>
             </Row>
+
+            <SkipsCard skips={skips} nameOf={nameOf} />
 
             <Row className="g-3">
               <Col xs={12} xl={7} {...hold}>
