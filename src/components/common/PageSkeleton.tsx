@@ -547,7 +547,7 @@ export const SKELETON = {
     { stats: 4 },
     // Skips, Last Hour: staging until the production API has
     // /cluster/skips (then for every build).
-    ...(IS_STAGING ? [[full(186, 'chart')]] : []),
+    ...(IS_STAGING ? [[full(184, 'chart')]] : []),
     [
       { w: 7, h: 224, kind: 'table' },
       { w: 5, h: 224, kind: 'block' }

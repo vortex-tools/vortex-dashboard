@@ -33,9 +33,9 @@ const skipsSchema = z.object({
 });
 export type ClusterSkips = z.infer<typeof skipsSchema>;
 
-/** The look-back: an hour in 5-minute buckets. */
+/** The look-back: an hour, a bucket per minute (the heat strip's cells). */
 const WINDOW_MINUTES = 60;
-const BUCKET_MINUTES = 5;
+const BUCKET_MINUTES = 1;
 /** Re-read this often while visible (the API refreshes every 10 s). */
 const REFRESH_MS = 30_000;
 /** A skip rate this high is worth a look (an epoch runs ~0.5%). */
@@ -65,7 +65,7 @@ const read = () =>
 
 /**
  * The cluster's skip rate over the last hour (/cluster/skips): the
- * slots and skips in it, per 5 minutes, and the leaders that skipped
+ * slots and skips in it, per minute, and the leaders that skipped
  * most - the look-back the live views (the last ~10 s of slots) can't
  * give. Re-read every 30 s while the tab is visible. undefined while
  * loading, null on an API without it.
