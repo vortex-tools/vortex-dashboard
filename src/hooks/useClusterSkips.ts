@@ -33,9 +33,9 @@ const skipsSchema = z.object({
 });
 export type ClusterSkips = z.infer<typeof skipsSchema>;
 
-/** The look-back: an hour, a bucket per minute (the heat strip's cells). */
-const WINDOW_MINUTES = 60;
-const BUCKET_MINUTES = 1;
+/** The heat strip's cells: a look-back of N minutes reads N / 60-minute
+ *  buckets (an hour: a cell per minute; 6 hours: 6 minutes; a day: 24). */
+const CELLS = 60;
 /** Re-read this often while visible (the API refreshes every 10 s). */
 const REFRESH_MS = 30_000;
 /** A skip rate this high is worth a look (an epoch runs ~0.5%). */
@@ -43,47 +43,68 @@ export const HIGH_SKIP_RATE = 0.02;
 /** The last hour this bad: the cluster isn't healthy (Home's Status). */
 export const DEGRADED_SKIP_RATE = 0.1;
 
-// One read shared by every page using it: the newest answer, and the
-// request in flight.
-let latest: { at: number; data: ClusterSkips | null } | null = null;
-let inflight: Promise<ClusterSkips | null> | null = null;
-const listeners = new Set<(d: ClusterSkips | null) => void>();
-const read = () =>
-  (inflight ??= getJson(`${API_ENDPOINT}/cluster/skips`, {
-    windowMinutes: WINDOW_MINUTES,
-    bucketMinutes: BUCKET_MINUTES
+// One read per window shared by every page using it: the newest answer,
+// and the request in flight.
+type Store = {
+  latest: { at: number; data: ClusterSkips | null } | null;
+  inflight: Promise<ClusterSkips | null> | null;
+  listeners: Set<(d: ClusterSkips | null) => void>;
+};
+const stores = new Map<number, Store>();
+const storeOf = (windowMinutes: number) => {
+  let st = stores.get(windowMinutes);
+  if (!st) {
+    st = { latest: null, inflight: null, listeners: new Set() };
+    stores.set(windowMinutes, st);
+  }
+  return st;
+};
+const read = (windowMinutes: number) => {
+  const st = storeOf(windowMinutes);
+  return (st.inflight ??= getJson(`${API_ENDPOINT}/cluster/skips`, {
+    windowMinutes,
+    bucketMinutes: Math.max(1, Math.round(windowMinutes / CELLS))
   })
     .then(j => skipsSchema.parse(j))
-    // An API without it (404), or not ready yet (503): nothing to show.
+    // An API without it (404), not ready yet (503), or a window it
+    // doesn't hold (400): nothing to show.
     .catch(() => null)
     .then(d => {
-      latest = { at: Date.now(), data: d };
-      listeners.forEach(l => l(d));
+      st.latest = { at: Date.now(), data: d };
+      st.listeners.forEach(l => l(d));
       return d;
     })
     .finally(() => {
-      inflight = null;
+      st.inflight = null;
     }));
+};
 
 /**
- * The cluster's skip rate over the last hour (/cluster/skips): the
- * slots and skips in it, per minute, and the leaders that skipped
- * most - the look-back the live views (the last ~10 s of slots) can't
- * give. Re-read every 30 s while the tab is visible. undefined while
- * loading, null on an API without it.
+ * The cluster's skip rate over the last `windowMinutes` (an hour by
+ * default; /cluster/skips): the slots and skips in it, in 60 buckets,
+ * and the leaders that skipped most - the look-back the live views (the
+ * last ~10 s of slots) can't give. Re-read every 30 s while the tab is
+ * visible. undefined while loading, null on an API without it (or
+ * without that window).
  */
-const useClusterSkips = (): ClusterSkips | null | undefined => {
+const useClusterSkips = (
+  windowMinutes = 60
+): ClusterSkips | null | undefined => {
+  const st = storeOf(windowMinutes);
   const [data, setData] = useState<ClusterSkips | null | undefined>(
-    latest?.data
+    st.latest?.data
   );
   useEffect(() => {
-    listeners.add(setData);
-    if (!latest || Date.now() - latest.at > REFRESH_MS) void read();
+    const s2 = storeOf(windowMinutes);
+    setData(s2.latest?.data);
+    s2.listeners.add(setData);
+    if (!s2.latest || Date.now() - s2.latest.at > REFRESH_MS)
+      void read(windowMinutes);
     return () => {
-      listeners.delete(setData);
+      s2.listeners.delete(setData);
     };
-  }, []);
-  useLiveRefresh(true, REFRESH_MS, () => void read());
+  }, [windowMinutes]);
+  useLiveRefresh(true, REFRESH_MS, () => void read(windowMinutes));
   return data;
 };
 

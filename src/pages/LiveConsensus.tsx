@@ -759,7 +759,7 @@ const LiveConsensus = () => {
               </Col>
             </Row>
 
-            <SkipsCard skips={skips} nameOf={nameOf} />
+            <SkipsCard hour={skips} nameOf={nameOf} />
 
             <Row className="g-3">
               <Col xs={12} xl={7} {...hold}>
