@@ -42,11 +42,11 @@
           var src = t && (t.src || t.href);
           if (window.vxBooted || !src || !/\/assets\//.test(src)) return;
           if (window.vxReloading) return;
-          var delays = [0, 3000, 10000];
+          var delays = [0, 3000, 10000, 30000, 60000];
           var a = { first: Date.now(), count: 0 };
           try {
             var s = JSON.parse(sessionStorage.getItem('vx-chunk-reload'));
-            if (s && Date.now() - s.first < 120000) a = s;
+            if (s && Date.now() - s.first < 240000) a = s;
           } catch (_) {}
           if (a.count >= delays.length) return;
           try {

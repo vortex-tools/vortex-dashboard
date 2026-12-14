@@ -9,10 +9,13 @@
  */
 
 const KEY = 'vx-chunk-reload';
-/** Delay before each reload: at once, then after the deploy settles. */
-const DELAYS_MS = [0, 3_000, 10_000];
+/** Delay before each reload: at once, then after the deploy settles. An
+ *  edge can lag the new build by more than 13 s (0, 3 and 10 s ran out on
+ *  staging, 2026-12-14), so the last tries wait half a minute and a
+ *  minute: ~1.7 min in all. Same in index.html. */
+const DELAYS_MS = [0, 3_000, 10_000, 30_000, 60_000];
 /** Attempts further apart than this start over. */
-const WINDOW_MS = 2 * 60_000;
+const WINDOW_MS = 4 * 60_000;
 
 type Attempts = { first: number; count: number };
 
