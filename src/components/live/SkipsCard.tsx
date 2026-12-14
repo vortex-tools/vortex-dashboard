@@ -35,7 +35,7 @@ const SkipsCard = ({
   const ok = getThemeColor('success');
   return (
     <SectionCard
-      title="Skips, Last Hour"
+      title="Skipped Slots, Last Hour"
       icon="slash"
       // Who it's happening to, and why: Cluster Health (staging).
       linkTo={IS_STAGING ? '/health' : undefined}

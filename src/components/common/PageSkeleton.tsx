@@ -553,7 +553,7 @@ export const SKELETON = {
   status: [
     [full(152)],
     { stats: 4 },
-    // Skips, Last Hour (the production API has /cluster/skips too).
+    // Skipped Slots, Last Hour (the production API has /cluster/skips too).
     [full(184, 'chart')],
     [
       { w: 7, h: 224, kind: 'table' },
