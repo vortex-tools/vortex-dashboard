@@ -967,6 +967,16 @@ export const pageMeta = (
       archive: !!m[1]
     };
   }
+  // Cluster Health: a staging-only mockup (src/Routes.tsx).
+  if (path === '/health')
+    return env.SITE !== 'staging'
+      ? MISSING
+      : {
+          title: `${solana(env)} cluster health: consensus by cohort`,
+          description: `The ${solana(env)} cluster's consensus over the last minutes to hours - skip rate and causes, fast finalization, lag - split by builder, client, provider and DoubleZero.`,
+          canonical: path,
+          crumbs: [HOME, { name: 'Cluster Health', path }]
+        };
   if (!KNOWN_SECTIONS.has(seg[1] ?? '')) return MISSING;
 
   const fixed = STATIC[path];

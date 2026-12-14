@@ -52,6 +52,7 @@ const PAGE: Array<[RegExp, SkeletonRow[], number?]> = [
   [/^\/epochs\/?$/, SKELETON.epochs],
   [/^\/epoch\/\d+/, SKELETON.epochPage],
   [/^\/pool\/SFDP\/exits/, SKELETON.sfdpExits],
+  [/^\/health/, SKELETON.clusterHealth],
   [/^\/stake\/account\//, SKELETON.stakeAccount],
   [/^\/stake\/authority\//, SKELETON.stakeAuthority],
   [/^\/stake\/vote\//, SKELETON.stakeVoteAccount],

@@ -78,6 +78,7 @@ const FeatureGates = page(() => import('pages/FeatureGates'));
 const SimdPage = page(() => import('pages/SimdPage'));
 const StakePool = page(() => import('pages/StakePool'));
 const SfdpExits = page(() => import('pages/SfdpExits'));
+const ClusterHealth = page(() => import('pages/ClusterHealth'));
 const StakePools = page(() => import('pages/StakePools'));
 const Activity = page(() => import('pages/Activity'));
 const Simds = page(() => import('pages/Simds'));
@@ -270,6 +271,8 @@ const routes: RouteObject[] = [
                       element: <Navigate to="/epochs" replace />
                     },
                     { path: '/epoch/:epoch', element: <EpochPage /> },
+                    // Consensus by cohort (mockup until /cluster/consensus).
+                    { path: '/health', element: <ClusterHealth /> },
                     // Who SFDP dropped, and why (checking 'Retired').
                     { path: '/pool/SFDP/exits', element: <SfdpExits /> },
                     { path: '/stake', element: <StakeExplorer /> },

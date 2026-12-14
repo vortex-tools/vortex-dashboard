@@ -430,6 +430,13 @@ export const SKELETON = {
     [full(182)]
   ],
   simds: [{ stats: 4 }, [full(923)]],
+  // Cluster Health (staging mockup): five stats, the timeline, cohorts.
+  clusterHealth: [
+    { stats: 5 },
+    [full(390, 'chart')],
+    [full(422, 'block')],
+    [full(760)]
+  ],
   // SFDP Exits (staging): four stats, the dropped validators' table.
   sfdpExits: [{ stats: 4 }, [full(1100)]],
   // A stake pool's: five stat cards, its Fees, the two charts, Epoch
