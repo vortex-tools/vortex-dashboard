@@ -128,6 +128,31 @@ body {
   }
 }
 
+// Text fields, selects and the validator search box look like the soft
+// buttons beside them in toolbars: the same border and text colour, and
+// a placeholder a shade lighter than the text (Bootstrap's input border
+// and placeholder were darker and stronger than the buttons').
+.form-control,
+.form-select,
+.vx-search-box {
+  border-color: var(--#{$prefix}soft-btn-border);
+  color: var(--#{$prefix}soft-btn-secondary);
+}
+.form-control::placeholder {
+  color: color-mix(
+    in srgb,
+    var(--#{$prefix}soft-btn-secondary) 65%,
+    transparent
+  );
+  opacity: 1;
+}
+.vx-search-box {
+  border: var(--#{$prefix}border-width) solid var(--#{$prefix}soft-btn-border);
+  &.vx-search-box-sm {
+    border-radius: var(--#{$prefix}border-radius-sm);
+  }
+}
+
 // The top bar's small pills: the theme toggle and the site / API pickers.
 .topbar-pill {
   display: inline-flex;

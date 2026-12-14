@@ -1,5 +1,4 @@
-import { faSearch } from '@fortawesome/free-solid-svg-icons';
-import FaIcon from 'components/base/FaIcon';
+import FeatherIcon from 'components/base/FeatherIcon';
 import { InputHTMLAttributes } from 'react';
 
 /**
@@ -16,7 +15,7 @@ const SearchBox = ({
         gets the gutter as padding, which moved the input but not the icon
         (it ended up 6px from the input's edge, far from the text). */}
     <div className="search-field-box">
-      <FaIcon icon={faSearch} className="search-field-icon" />
+      <FeatherIcon icon="search" size={14} className="search-field-icon" />
       <input
         type="search"
         className="form-control form-control-sm"

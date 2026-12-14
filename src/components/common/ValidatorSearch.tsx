@@ -139,13 +139,15 @@ const ValidatorSearch = ({
         className={
           inBar
             ? 'vx-search-bar d-flex align-items-center rounded px-2 fs-10'
-            : `d-flex align-items-center bg-body-emphasis rounded border border-translucent ${compact ? 'px-2 py-1 fs-9' : 'px-3 py-2'}`
+            : // vx-search-box: the toolbar controls' border; compact, their
+              // small corners too.
+              `vx-search-box d-flex align-items-center bg-body-emphasis ${compact ? 'vx-search-box-sm px-2 py-1 fs-9' : 'rounded px-3 py-2'}`
         }
       >
         <FeatherIcon
           icon="search"
           size={inBar ? 12 : compact ? 14 : 18}
-          className="text-body-tertiary me-2 flex-shrink-0"
+          className="text-body-quaternary me-2 flex-shrink-0"
         />
         <input
           type="text"
