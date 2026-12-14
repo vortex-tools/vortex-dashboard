@@ -40,6 +40,8 @@ const BUCKET_MINUTES = 1;
 const REFRESH_MS = 30_000;
 /** A skip rate this high is worth a look (an epoch runs ~0.5%). */
 export const HIGH_SKIP_RATE = 0.02;
+/** The last hour this bad: the cluster isn't healthy (Home's Status). */
+export const DEGRADED_SKIP_RATE = 0.1;
 
 // One read shared by every page using it: the newest answer, and the
 // request in flight.

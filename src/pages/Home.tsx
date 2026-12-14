@@ -1,4 +1,7 @@
-import useClusterSkips, { HIGH_SKIP_RATE } from 'hooks/useClusterSkips';
+import useClusterSkips, {
+  DEGRADED_SKIP_RATE,
+  HIGH_SKIP_RATE
+} from 'hooks/useClusterSkips';
 import EpochProgressSublabel from 'components/common/EpochProgressSublabel';
 import SlotNumber from 'components/common/SlotNumber';
 import useCluster from 'hooks/useCluster';
@@ -271,6 +274,9 @@ const Home = () => {
   const slotSeconds = live.progress?.slotSeconds;
   // The last hour's skips (shared with /status).
   const skips = useClusterSkips();
+  // Not "Healthy" while a tenth of the last hour's slots are skipped
+  // (Justin, 2026-12-14: it read Healthy through a 15% hour).
+  const degraded = (skips?.skipRate ?? 0) >= DEGRADED_SKIP_RATE;
   const skipRate =
     totals?.processedSlots && totals.skippedSlots != null
       ? totals.skippedSlots / totals.processedSlots
@@ -317,10 +323,19 @@ const Home = () => {
             <StatCard
               label="Status"
               mono={false}
-              value={live.loaded ? (halt ? 'Halted' : 'Healthy') : '—'}
-              check={live.loaded && !halt ? true : null}
+              value={
+                live.loaded
+                  ? halt
+                    ? 'Halted'
+                    : degraded
+                      ? 'Degraded'
+                      : 'Healthy'
+                  : '—'
+              }
+              check={live.loaded && !halt && !degraded ? true : null}
               plainCheck
               alert={!!halt}
+              tone={!halt && degraded ? 'warning' : undefined}
               // Halted: since when. Else the stake whose validators
               // aren't voting (amber past 5%).
               sublabel={
