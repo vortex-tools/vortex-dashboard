@@ -42,8 +42,9 @@ const about = (s: Side) =>
 const slow = (mine: Num, theirs: Num) =>
   delayTone(mine, theirs) === 'danger' ? ' text-danger' : '';
 
-/** One direction's cell: its overhead (red when 40+ ms over the
- *  cluster's), the cluster's on the same route under it; the median,
+/** One direction's cell, on one line: its overhead (red when 40+ ms
+ *  over the cluster's), then how far it is from the cluster's median on
+ *  the same route ("−6": 6 ms faster); the cluster's figure, median,
  *  count, 90th percentile and floor on hover. */
 const OverheadCell = ({
   mine,
@@ -58,23 +59,30 @@ const OverheadCell = ({
 }) => (
   <td
     className="text-end font-monospace"
-    title={[median != null && `median ${ms(median)}`, about(side)]
+    title={[
+      cluster != null && `cluster median ${signedMs(cluster)}`,
+      median != null && `median ${ms(median)}`,
+      about(side)
+    ]
       .filter(Boolean)
       .join(' · ')}
   >
     <span className={slow(mine, cluster).trim() || undefined}>
       {signedMs(mine)}
     </span>
-    <span className="d-block fs-10 fw-normal text-body-tertiary">
-      cluster median {signedMs(cluster)}
-    </span>
+    {mine != null && cluster != null && (
+      <span className="fs-10 fw-normal text-body-tertiary ms-1">
+        {mine - cluster > 0 ? '+' : mine - cluster < 0 ? '−' : '±'}
+        {Math.abs(Math.round(mine - cluster))}
+      </span>
+    )}
   </td>
 );
 
 /** What the Leader Handoffs table shows (its card's, and the Network
  *  tab's side card's info). */
 export const HANDOFF_INFO =
-  "To it: its first block after the previous leader's last. From it: the next leader's first block after its last. A handoff holds the receiving leader's first block (~144 ms: Agave ends it 56 ms before its slot is up) plus the wait before it can start: without Fast Leader Handover it starts only once the previous block is notarized - the block reaching the voters through Turbine, then 60% of stake's votes reaching it. The notarization floor is that trip at fibre speed, so the overhead (the median less its block and that floor) is what the model leaves out - replay, vote processing - plus its error; compare with the cluster's. By region: by where the other leader was, against the notarization floor where its region figures have it, else the direct floor (the distance straight between the two) on both sides - then they run higher than All. Epochs before the notarization floor was recorded use the direct floor throughout. Hover a figure for its count, 90th percentile and floor.";
+  "To it: its first block after the previous leader's last. From it: the next leader's first block after its last. A handoff holds the receiving leader's first block (~144 ms: Agave ends it 56 ms before its slot is up) plus the wait before it can start: without Fast Leader Handover it starts only once the previous block is notarized - the block reaching the voters through Turbine, then 60% of stake's votes reaching it. The notarization floor is that trip at fiber speed, so the overhead (the median less its block and that floor) is what the model leaves out - replay, vote processing - plus its error. The small figure beside it: its difference from the cluster's median on the same route (−: faster). By region: by where the other leader was, against the notarization floor where its region figures have it, else the direct floor (the distance straight between the two) on both sides - then they run higher than All. Epochs before the notarization floor was recorded use the direct floor throughout. Hover a figure for its count, 90th percentile and floor.";
 
 /**
  * Its handoffs for an epoch in one phone-width table: all of them, then by
@@ -182,7 +190,11 @@ const HandoffCard = ({
   ];
   const body = (
     <>
-      <Table size="sm" className="data-table compact-rows fs-9 mb-0">
+      <Table
+        size="sm"
+        responsive
+        className="data-table compact-rows fs-9 mb-0 text-nowrap"
+      >
         <thead>
           <tr>
             <th />

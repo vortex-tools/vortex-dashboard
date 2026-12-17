@@ -954,7 +954,8 @@ const ValidatorNetwork = () => {
                               {REGION_NAME[r]}
                               <span className="text-body-tertiary fs-10">
                                 {' '}
-                                · {d.leaders.toLocaleString()} leaders
+                                · {d.leaders.toLocaleString()}{' '}
+                                {d.leaders === 1 ? 'leader' : 'leaders'}
                               </span>
                             </td>
                             <td className="text-end font-monospace text-body-tertiary">
