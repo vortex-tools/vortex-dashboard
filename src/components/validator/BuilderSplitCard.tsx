@@ -310,7 +310,7 @@ const BuilderSplitCard = ({ nodeAddress }: { nodeAddress: string }) => {
       <Table
         size="sm"
         responsive
-        className="data-table fs-9 mb-0 mt-2"
+        className="data-table fs-9 mb-0 mt-2 text-nowrap"
         style={{ fontVariantNumeric: 'tabular-nums' }}
       >
         <thead>
