@@ -474,11 +474,13 @@ export const ConsensusTable = ({
         carriedOk && {
           label: 'Votes it carried',
           icon: 'package',
-          title: `The votes on slot ${slotText(c!.rewardSlot)}: ${pct2(c!.includedIdealStakePpb)} of stake included, ${pct2(c!.leftOutStakePpb)} left out, ${pct2(c!.offlineStakePpb)} offline`,
+          // The validator count in the tooltip: in the row it wrapped
+          // the line.
+          title: `The votes on slot ${slotText(c!.rewardSlot)}${signers != null ? ` from ${plural(signers, 'validator')}` : ''}: ${pct2(c!.includedIdealStakePpb)} of stake included, ${pct2(c!.leftOutStakePpb)} left out, ${pct2(c!.offlineStakePpb)} offline`,
           value: (
             <>
               <span className="font-monospace">
-                {ofOnline != null ? `${(ofOnline * 100).toFixed(2)}%` : '—'}
+                {ofOnline != null ? `${(ofOnline * 100).toFixed(2)}%` : '-'}
               </span>{' '}
               of online stake
               {grade && (
@@ -488,7 +490,6 @@ export const ConsensusTable = ({
                   {grade}
                 </span>
               )}
-              {signers != null && <Aside>{plural(signers, 'validator')}</Aside>}
               <Aside>
                 on <SlotLink slot={c!.rewardSlot} />
               </Aside>
