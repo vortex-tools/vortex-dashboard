@@ -346,6 +346,14 @@ th.leaderboard-sticky-col {
     }
   }
 }
+// Its value cell keeps to one line (ellipsis when too long). In a table
+// row that needs max-width 0 to truncate; stacked as blocks on phones it
+// is full width already (max-width 0 would hide it).
+@include media-breakpoint-up(sm) {
+  .info-table td.info-value {
+    max-width: 0;
+  }
+}
 
 // Compact density (2026-10-23): tight breadcrumbs and tabs.
 .breadcrumb {

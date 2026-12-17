@@ -64,7 +64,8 @@ type InfoValueRow = {
 /**
  * A card of label / value rows, in the theme's detail-table style (its
  * CRM deal details: `table-stats`, borderless, striped): an icon bubble
- * and a bold label, a colon, then a one-line value; detail on hover.
+ * and a bold label, a colon, then a one-line value (cut with an ellipsis
+ * when too long); detail on hover.
  * A `heading` row groups the rows under it. Stacks label over value on
  * phones.
  */
@@ -133,7 +134,9 @@ export const InfoTable = ({
               <td className="py-2 pe-2 align-middle d-none d-sm-table-cell text-body-tertiary">
                 :
               </td>
-              <td className="pe-2 align-middle pt-0 pb-2 py-sm-2 ps-6 ps-sm-0 fw-semibold text-body-emphasis text-wrap">
+              {/* One line: a value too long for the width ends in an
+                  ellipsis rather than wrapping (info-value: user.scss). */}
+              <td className="info-value pe-2 align-middle pt-0 pb-2 py-sm-2 ps-6 ps-sm-0 fw-semibold text-body-emphasis text-truncate">
                 {row.value}
               </td>
             </tr>
