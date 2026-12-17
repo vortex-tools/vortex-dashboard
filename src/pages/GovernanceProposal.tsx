@@ -636,7 +636,11 @@ const GovernanceProposal = () => {
               icon="check-square"
               info="Stake-weighted: each validator votes its stake, less what its stakers voted themselves."
             >
-              <Table size="sm" className="data-table fs-9 mb-0">
+              <Table
+                size="sm"
+                responsive
+                className="data-table fs-9 mb-0 text-nowrap"
+              >
                 <thead>
                   <tr>
                     <th>Vote</th>
