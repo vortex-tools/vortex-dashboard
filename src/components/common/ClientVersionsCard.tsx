@@ -671,7 +671,13 @@ const ClientVersionsCard = () => {
             <tbody>
               {changes.map(c => (
                 <tr key={`${c.identity}-${c.kind}`}>
-                  <td className="text-nowrap">
+                  {/* A long name ends in an ellipsis (narrower on a
+                      phone), so the version change stays in view. */}
+                  <td
+                    className="text-nowrap text-truncate"
+                    style={{ maxWidth: 'min(14rem, 36vw)' }}
+                    title={c.name ?? undefined}
+                  >
                     <ValidatorLink address={c.identity}>
                       {c.name ??
                         `${c.identity.slice(0, 6)}…${c.identity.slice(-6)}`}
@@ -679,12 +685,22 @@ const ClientVersionsCard = () => {
                   </td>
                   <td className="text-nowrap">
                     <span
-                      className={`badge badge-soft me-2 badge-soft-${c.kind === 'upgrade' ? 'success' : 'warning'}`}
+                      // Phones: no badge (the change stays in view); the
+                      // new version takes its color instead.
+                      className={`badge badge-soft me-2 d-none d-sm-inline-block badge-soft-${c.kind === 'upgrade' ? 'success' : 'warning'}`}
                     >
                       {c.kind}
                     </span>
                     <span className="font-monospace">
-                      {c.from.version ?? '?'} → {c.to.version ?? '?'}
+                      {c.from.version ?? '?'} →{' '}
+                      <span
+                        className={`d-sm-none text-${c.kind === 'upgrade' ? 'success' : 'warning'}`}
+                      >
+                        {c.to.version ?? '?'}
+                      </span>
+                      <span className="d-none d-sm-inline">
+                        {c.to.version ?? '?'}
+                      </span>
                     </span>
                   </td>
                   <td className="text-end font-monospace">
