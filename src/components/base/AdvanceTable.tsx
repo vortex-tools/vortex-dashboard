@@ -34,7 +34,14 @@ const AdvanceTable = <T,>({
   useSteadyColumns(ref);
   return (
     <div className="scrollbar" ref={ref}>
-      <Table {...tableProps}>
+      {/* One line per row: the table scrolls sideways instead of
+          wrapping (Justin, 2026-12-16). */}
+      <Table
+        {...tableProps}
+        className={['text-nowrap', tableProps?.className]
+          .filter(Boolean)
+          .join(' ')}
+      >
         <thead>
           {table.getHeaderGroups().map(group => (
             <tr key={group.id}>
