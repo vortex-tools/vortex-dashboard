@@ -436,7 +436,8 @@ export const SKELETON = {
     // Over Time with one incident line above the chart.
     [full(434, 'chart')],
     [full(584, 'block')],
-    [full(760)]
+    // Worst Leaders: 20 one-line rows.
+    [full(666)]
   ],
   // SFDP Exits (staging): four stats, the dropped validators' table.
   sfdpExits: [{ stats: 4 }, [full(1100)]],

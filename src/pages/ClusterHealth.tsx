@@ -656,7 +656,12 @@ const ClusterHealth = () => {
             icon="user-x"
             info="The 20 leaders that skipped most in the window, with their client, builder and provider, and their skips by cause."
           >
-            <SteadyTable size="sm" responsive className="data-table fs-9 mb-0">
+            {/* One line per row; the table scrolls sideways instead. */}
+            <SteadyTable
+              size="sm"
+              responsive
+              className="data-table fs-9 mb-0 text-nowrap"
+            >
               <thead>
                 <tr>
                   <th>Leader</th>
@@ -726,16 +731,10 @@ const ClusterHealth = () => {
                         </>
                       )}
                     </td>
-                    {/* Wraps: the chips would push the table past the card. */}
-                    <td style={{ minWidth: 220 }}>
+                    <td>
                       {CAUSES.filter(([k]) => causesOf(l)[k]).map(
                         ([k, label, bg, why]) => (
-                          <Badge
-                            key={k}
-                            bg={bg}
-                            className="me-1 mb-1"
-                            title={why}
-                          >
+                          <Badge key={k} bg={bg} className="me-1" title={why}>
                             {label} {causesOf(l)[k]}
                           </Badge>
                         )
