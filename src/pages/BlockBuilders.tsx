@@ -63,11 +63,11 @@ const UNKNOWN = 'unknown';
 const FIRST_EPOCH = 1066;
 
 const sol = (lamports: number | null) =>
-  lamports == null ? '—' : formatLamports(lamports, 4);
+  lamports == null ? '-' : formatLamports(lamports, 4);
 const pct = (x: number | null | undefined, digits = 1) =>
-  x == null ? '—' : `${(x * 100).toFixed(digits)}%`;
+  x == null ? '-' : `${(x * 100).toFixed(digits)}%`;
 const bps = (b: number | null | undefined) =>
-  b == null ? '—' : `${(b / 100).toLocaleString('en-US')}%`;
+  b == null ? '-' : `${(b / 100).toLocaleString('en-US')}%`;
 
 /** How a builder's tips reach the leader, as a table cell. */
 const TIPS: Record<string, string> = {
@@ -557,7 +557,11 @@ const RevenueCard = ({ d }: { d: BlockBuilders }) => {
           No builder fees from this API for the epoch.
         </UntrackedState>
       ) : (
-        <Table responsive size="sm" className="data-table no-stripes fs-9 mb-0">
+        <Table
+          responsive
+          size="sm"
+          className="data-table no-stripes fs-9 mb-0 text-nowrap"
+        >
           <thead>
             <tr className="text-nowrap">
               <th>Collector / Fee</th>
@@ -591,7 +595,7 @@ const RevenueCard = ({ d }: { d: BlockBuilders }) => {
                   <td />
                   <td className="text-end fw-semibold text-nowrap">
                     {!c.items.length ? (
-                      '—'
+                      '-'
                     ) : c.items.every(i => i.lamports == null) ? (
                       <span className="fw-normal text-body-tertiary">
                         not measured
@@ -637,7 +641,7 @@ const RevenueCard = ({ d }: { d: BlockBuilders }) => {
                     <td>
                       {i.base
                         ? (FEE_BASE[i.base] ?? words(i.base).toLowerCase())
-                        : '—'}
+                        : '-'}
                       <span className="text-body-tertiary fs-10 ms-2">
                         {i.paidBy
                           ? `in ${builderName(i.paidBy)} blocks`
@@ -1074,7 +1078,7 @@ const IncomeHistoryCard = ({ currentEpoch }: { currentEpoch: number }) => {
   // A builder's point in the chosen view.
   const valueAt = (d: BlockBuilders, k: string, i: number) =>
     nb ? trimmedOf(neighborsOf(d, k)) : norm(at(d, k).avg, i);
-  const fmtRel = (v: number | null) => (v == null ? '—' : `${v.toFixed(2)}×`);
+  const fmtRel = (v: number | null) => (v == null ? '-' : `${v.toFixed(2)}×`);
   const option = {
     animation: false,
     grid: { left: 4, right: 28, top: 8, bottom: 4, containLabel: true },
@@ -1106,7 +1110,7 @@ const IncomeHistoryCard = ({ currentEpoch }: { currentEpoch: number }) => {
             nrows
               .map(
                 r =>
-                  `<tr><td><span class="d-inline-block rounded-circle me-1" style="width:8px;height:8px;background:${color(r.k)}"></span>${names.get(r.k) ?? r.k}${(r.n!.validators?.count ?? SMALL) < SMALL ? ' <span class="text-body-tertiary">(small sample)</span>' : ''}</td><td class="text-end ps-3 fw-semibold">${fmtRel(trimmedOf(r.n))}</td><td class="text-end ps-3">${fmtRel(r.n!.medianRatio ?? null)}</td><td class="text-end ps-3">${r.n!.beatShare != null ? pct(r.n!.beatShare, 0) : '—'}</td><td class="text-end ps-3">${r.n!.validators?.median != null ? `${fmtRel(r.n!.validators.median)} <span class="text-body-tertiary">of ${r.n!.validators.count}</span>` : '—'}</td><td class="text-end ps-3 text-body-tertiary">${fmtRel(r.n!.timeAdjusted)}</td><td class="text-end ps-3 text-body-tertiary">${sol(r.m)}</td></tr>`
+                  `<tr><td><span class="d-inline-block rounded-circle me-1" style="width:8px;height:8px;background:${color(r.k)}"></span>${names.get(r.k) ?? r.k}${(r.n!.validators?.count ?? SMALL) < SMALL ? ' <span class="text-body-tertiary">(small sample)</span>' : ''}</td><td class="text-end ps-3 fw-semibold">${fmtRel(trimmedOf(r.n))}</td><td class="text-end ps-3">${fmtRel(r.n!.medianRatio ?? null)}</td><td class="text-end ps-3">${r.n!.beatShare != null ? pct(r.n!.beatShare, 0) : '-'}</td><td class="text-end ps-3">${r.n!.validators?.median != null ? `${fmtRel(r.n!.validators.median)} <span class="text-body-tertiary">of ${r.n!.validators.count}</span>` : '-'}</td><td class="text-end ps-3 text-body-tertiary">${fmtRel(r.n!.timeAdjusted)}</td><td class="text-end ps-3 text-body-tertiary">${sol(r.m)}</td></tr>`
               )
               .join('') +
             '</table>' +
@@ -1133,7 +1137,7 @@ const IncomeHistoryCard = ({ currentEpoch }: { currentEpoch: number }) => {
           rows
             .map(
               r =>
-                `<tr><td><span class="d-inline-block rounded-circle me-1" style="width:8px;height:8px;background:${color(r.k)}"></span>${names.get(r.k) ?? r.k}</td><td class="text-end ps-3 fw-semibold">${base ? fmtRel(r.avg! / base) : '—'}</td><td class="text-end ps-3">${sol(r.avg)}</td>${useMedian ? `<td class="text-end ps-2 text-body-tertiary">${r.pm != null ? `${Math.round(r.pm * 100)}%` : '—'}</td><td class="text-end ps-3 text-body-tertiary">${r.n.toLocaleString()}</td>` : ''}${anyKept ? `<td class="text-end ps-3">${r.kept != null ? sol(r.kept) : '—'}</td>` : ''}</tr>`
+                `<tr><td><span class="d-inline-block rounded-circle me-1" style="width:8px;height:8px;background:${color(r.k)}"></span>${names.get(r.k) ?? r.k}</td><td class="text-end ps-3 fw-semibold">${base ? fmtRel(r.avg! / base) : '-'}</td><td class="text-end ps-3">${sol(r.avg)}</td>${useMedian ? `<td class="text-end ps-2 text-body-tertiary">${r.pm != null ? `${Math.round(r.pm * 100)}%` : '-'}</td><td class="text-end ps-3 text-body-tertiary">${r.n.toLocaleString()}</td>` : ''}${anyKept ? `<td class="text-end ps-3">${r.kept != null ? sol(r.kept) : '-'}</td>` : ''}</tr>`
             )
             .join('') +
           '</table>' +
@@ -1474,7 +1478,7 @@ const BlockBuildersPage = () => {
           <Col xs={6} xl={3}>
             <StatCard
               label="Blocks Labelled"
-              value={labels ? labels.blocks.toLocaleString() : '—'}
+              value={labels ? labels.blocks.toLocaleString() : '-'}
               sublabel={
                 !labels
                   ? 'not labelled yet'
@@ -1488,7 +1492,7 @@ const BlockBuildersPage = () => {
             <StatCard
               label="Most Blocks"
               mono={false}
-              value={most && labels ? most.b.name : '—'}
+              value={most && labels ? most.b.name : '-'}
               sublabel={
                 most && labels
                   ? `${pct(most.blockShare)} of blocks · ${pct(most.b.stakeShare)} of stake`
@@ -1500,7 +1504,7 @@ const BlockBuildersPage = () => {
             <StatCard
               label={byMedian ? 'Top Median / Block' : 'Top Avg Income / Block'}
               mono={false}
-              value={best ? best.b.name : '—'}
+              value={best ? best.b.name : '-'}
               sublabel={
                 best
                   ? `${sol(best.perBlock!.total)} ${byMedian ? 'median' : 'average'} per block built`
@@ -1556,7 +1560,11 @@ const BlockBuildersPage = () => {
         {d.builderRevenue && <RevenueCard d={d} />}
 
         <SectionCard title="Builders" icon="layers">
-          <Table responsive size="sm" className="data-table fs-9 mb-0">
+          <Table
+            responsive
+            size="sm"
+            className="data-table fs-9 mb-0 text-nowrap"
+          >
             <thead>
               <tr className="text-nowrap">
                 <th>Builder</th>
@@ -1623,7 +1631,7 @@ const BlockBuildersPage = () => {
                   </td>
                   <td className="text-end">{pct(r.b.stakeShare, 2)}</td>
                   <td className="text-end">
-                    {labels ? r.blocks.toLocaleString() : '—'}
+                    {labels ? r.blocks.toLocaleString() : '-'}
                     {labels && r.blockShare != null && (
                       <div className="fs-10 text-body-tertiary">
                         {pct(r.blockShare, 2)}
@@ -1636,7 +1644,7 @@ const BlockBuildersPage = () => {
                   {showMean && (
                     <td className="text-end">
                       {/* Without a median the main column is the mean. */}
-                      {r.median ? sol(r.mean) : '—'}
+                      {r.median ? sol(r.mean) : '-'}
                     </td>
                   )}
                   {showKept && (
@@ -1653,12 +1661,12 @@ const BlockBuildersPage = () => {
                         ? r.b.built?.ownTips != null
                           ? sol(r.perBlock?.own ?? null)
                           : 'not measured'
-                        : '—'}
+                        : '-'}
                     </td>
                   )}
                   <td className="text-end">{bps(r.b.mevCommissionBps)}</td>
                   <td className="text-nowrap">
-                    {r.b.tips ? TIPS[r.b.tips] : '—'}
+                    {r.b.tips ? TIPS[r.b.tips] : '-'}
                   </td>
                 </tr>
               ))}
