@@ -1,6 +1,5 @@
 import SectionCard from 'components/common/SectionCard';
 import { IS_STAGING } from 'helpers/apiEndpoint';
-import UntrackedState from 'components/common/UntrackedState';
 import ValidatorLink from 'components/common/ValidatorLink';
 import useClusterSkips, {
   ClusterSkips,
@@ -98,17 +97,18 @@ const SkipsCard = ({
       // Who it's happening to, and why: Cluster Health (staging).
       linkTo={IS_STAGING ? '/health' : undefined}
       linkLabel="By cohort"
-      info={`The cluster's skipped slots over the last hour, 6 hours or day, in 60 cells (a minute, 6 minutes or 24 minutes each) - hover a cell (or tap it) for its figures above the strip: green when quiet (paler the fewer), amber at ${pct(HIGH_SKIP_RATE)} or more and darker the higher (an epoch runs ~0.5%). Then the leaders that skipped most. A skipped slot is placed in time between the blocks around it; refreshed every 30 s, a few dozen slots behind the chain.`}
+      info={`Skipped slots per cell (60 per range): green when quiet, amber at ${pct(HIGH_SKIP_RATE)} or more, darker the higher. Hover or tap a cell for its figures.`}
     >
       {skips === undefined ? (
         <div style={{ height: 86 }} />
-      ) : skips === null ? (
-        // A range the API doesn't hold (it keeps 6 hours so far).
-        <UntrackedState>
-          The API doesn&apos;t hold {phrase} of slots yet.
-        </UntrackedState>
-      ) : !buckets.length ? (
-        <UntrackedState>No slots recorded in {phrase}.</UntrackedState>
+      ) : skips === null || !buckets.length ? (
+        // Nothing to show for this range: '-', in the strip's height.
+        <div
+          className="fs-9 text-body-tertiary d-flex align-items-center"
+          style={{ height: 86 }}
+        >
+          -
+        </div>
       ) : (
         <>
           {/* The readout: the range's totals, or the cell hovered /

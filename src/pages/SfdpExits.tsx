@@ -182,7 +182,7 @@ const columns: ColumnDef<Exit>[] = [
     ),
     accessorFn: e => e.stakePrev ?? -1,
     cell: ({ row: { original: e } }) =>
-      e.stakePrev != null ? compactSol(e.stakePrev) : '—',
+      e.stakePrev != null ? compactSol(e.stakePrev) : '-',
     meta: END
   },
   {
@@ -201,7 +201,7 @@ const columns: ColumnDef<Exit>[] = [
           <span className="text-body-tertiary">◎0</span>
         )
       ) : (
-        '—'
+        '-'
       ),
     meta: END
   },
@@ -236,14 +236,7 @@ const columns: ColumnDef<Exit>[] = [
         .join(' '),
     cell: ({ row: { original: e } }) => {
       const s = e.now;
-      if (!s)
-        return <span className="text-body-tertiary">not in the summary</span>;
-      if (!s.sfdpState)
-        return (
-          <span className="fs-10">
-            not in the participant list as last read
-          </span>
-        );
+      if (!s?.sfdpState) return <span className="text-body-tertiary">-</span>;
       const bits = [
         s.sfdpState,
         s.sfdpExitFits && exitFitsText(s.sfdpExitFits),
@@ -270,7 +263,7 @@ const columns: ColumnDef<Exit>[] = [
     cell: ({ row: { original: e } }) => {
       const s = e.now;
       if (s?.sfdpOnboardingEpoch == null && s?.sfdpTermEndsAt == null)
-        return <span className="text-body-tertiary">—</span>;
+        return <span className="text-body-tertiary">-</span>;
       return (
         <span className="fs-10">
           {s.sfdpOnboardingEpoch != null && `from ${s.sfdpOnboardingEpoch}`}
