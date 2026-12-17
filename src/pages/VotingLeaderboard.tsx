@@ -87,7 +87,7 @@ const VotingLeaderboard = () => {
         </div>
 
         <div className="bg-body-emphasis rounded border border-translucent overflow-hidden mb-3 hover-underline-links">
-          <Table responsive className="mb-0 fs-9" hover>
+          <Table responsive className="mb-0 fs-9 text-nowrap" hover>
             <thead>
               <tr>
                 <th className="ps-3">Epoch</th>
