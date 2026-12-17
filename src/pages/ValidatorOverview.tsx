@@ -444,14 +444,15 @@ const ValidatorOverview = () => {
                 monospace they spread the numbers apart. */}
             {blocksProduced.toLocaleString()}
             <span
-              className="fs-10 fw-normal text-body-tertiary mx-2"
+              className="fs-10 fw-normal text-body-tertiary mx-1 mx-sm-2"
               style={{ fontFamily: 'var(--vx-body-font-family)' }}
             >
               of
             </span>
             {totalSlots.toLocaleString()}
+            {/* Phones: "3,400 of 3,544" (the word cut the total off). */}
             <span
-              className="fs-10 fw-normal text-body-tertiary ms-1"
+              className="fs-10 fw-normal text-body-tertiary ms-1 d-none d-sm-inline"
               style={{ fontFamily: 'var(--vx-body-font-family)' }}
             >
               scheduled
