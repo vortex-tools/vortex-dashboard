@@ -82,6 +82,15 @@ const OverallLeaderboard = ({ epoch }: { epoch: number | null }) => {
   );
   const voting = keptVoting.value;
   const producing = keptProducing.value;
+  // The ranking needs both boards: drawn from voting alone it showed
+  // every rank N/A, sorted by stake, then re-sorted when production came
+  // in (and the cards read 2x). Wait for both - or for production to
+  // have failed, then rank on voting alone.
+  const producingFailed =
+    !producing &&
+    !context?.producerLeaderboardState.isLoading &&
+    !!context?.producerLeaderboardState.error;
+  const ready = !!voting && (!!producing || producingFailed);
   const stale = keptVoting.stale || keptProducing.stale;
   const budget = voting?.rewardTotals?.budgetLamports ?? null;
   const slotsPerEpoch =
@@ -260,7 +269,7 @@ const OverallLeaderboard = ({ epoch }: { epoch: number | null }) => {
 
   return shell(
     <>
-      {!voting ? (
+      {!ready ? (
         <StatsSkeleton count={4} />
       ) : (
         kpis && (
@@ -322,7 +331,10 @@ const OverallLeaderboard = ({ epoch }: { epoch: number | null }) => {
         )
       )}
 
-      {viewingLive && voting && !voting.complete && (
+      {/* The progress strip's place while loading (the current epoch is
+          never complete): it came in above the table and pushed it down. */}
+      {viewingLive && !ready && <div style={{ height: 49 }} />}
+      {viewingLive && ready && voting && !voting.complete && (
         <EpochProgressStrip
           ingested={ingestedOfEpoch(
             voting.lastIngestedSlot,
@@ -355,7 +367,7 @@ const OverallLeaderboard = ({ epoch }: { epoch: number | null }) => {
         className="mx-n3 bg-body-emphasis border-top border-bottom border-translucent position-relative top-1"
         style={staleStyle(stale)}
       >
-        {!voting ? (
+        {!ready ? (
           <TableSkeleton />
         ) : rows.length === 0 ? (
           <p className="text-body-tertiary fs-9 text-center py-6 px-4 mb-0">
