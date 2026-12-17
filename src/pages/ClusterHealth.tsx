@@ -672,7 +672,7 @@ const ClusterHealth = () => {
                     {byWindow(data.totals) ? 'Failed windows' : 'Skipped'}
                   </th>
                   <th>Causes</th>
-                  <th title="Its newest skipped slots, to look at">Slots</th>
+                  <th title="Its newest skipped slot">Last skip</th>
                 </tr>
               </thead>
               <tbody>
@@ -732,23 +732,29 @@ const ClusterHealth = () => {
                       )}
                     </td>
                     <td>
-                      {CAUSES.filter(([k]) => causesOf(l)[k]).map(
-                        ([k, label, bg, why]) => (
-                          <Badge key={k} bg={bg} className="me-1" title={why}>
-                            {label} {causesOf(l)[k]}
-                          </Badge>
-                        )
-                      )}
-                    </td>
-                    <td className="text-nowrap fs-10">
-                      {(l.sampleSkippedSlots ?? []).slice(0, 3).map((x, i) => (
-                        <span key={x}>
-                          {i ? ' ' : ''}
-                          <Link to={`/slot/${x}`} className="font-monospace">
-                            {x}
-                          </Link>
-                        </span>
+                      {/* Root causes only: the slots that went down with a
+                          failed window are in its count already. */}
+                      {CAUSES.filter(
+                        ([k]) => k !== 'parentSkipped' && causesOf(l)[k]
+                      ).map(([k, label, bg, why]) => (
+                        <Badge key={k} bg={bg} className="me-1" title={why}>
+                          {label} {causesOf(l)[k]}
+                        </Badge>
                       ))}
+                    </td>
+                    {/* Its newest skipped slot (the API's samples run
+                        newest first). */}
+                    <td>
+                      {l.sampleSkippedSlots?.[0] != null ? (
+                        <Link
+                          to={`/slot/${l.sampleSkippedSlots[0]}`}
+                          className="font-monospace"
+                        >
+                          {l.sampleSkippedSlots[0]}
+                        </Link>
+                      ) : (
+                        '-'
+                      )}
                     </td>
                   </tr>
                 ))}
