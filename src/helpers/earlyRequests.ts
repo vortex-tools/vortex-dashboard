@@ -89,7 +89,7 @@ const validatorTab = (
     reqs.filter((r): r is Req => !!r);
   switch (tab) {
     case '':
-      return [
+      return byEpoch([
         ['/validators/vote-account-changes', { identity, limit: 128 }],
         ['/validators/status', { identity }],
         ['/validators/stake', { identity }],
@@ -98,10 +98,11 @@ const validatorTab = (
         ['/epochs/production', { voteKey, limit: 30, ...PRODUCERS }],
         ['/validators/host-changes', { identity, limit: 100 }],
         ['/validators/pace', { voteKey, limit: 30 }],
-        ['/validators/governance', { identity }],
-        ['/governance/proposals'],
+        // Governance is mainnet's (testnet has none).
+        !testnet && ['/validators/governance', { identity }],
+        !testnet && ['/governance/proposals'],
         ['/epochs/leaderboard/income']
-      ];
+      ]);
     case 'voting':
       return byEpoch([
         participation,
@@ -195,7 +196,7 @@ export const pageRequests = (
       ['/cluster/versions', { epochs: 10, top: 50 }],
       ['/cluster/versions', { view: 'families', epochs: 100 }],
       ['/features'],
-      ['/governance/proposals'],
+      ...(known.testnet ? [] : ([['/governance/proposals']] as Req[])),
       ['/announcements', { limit: 100 }],
       ['/cluster/throughput', { window: '6h' }],
       ['/cluster/blocks', { window: '6h', bucket: '30s' }],

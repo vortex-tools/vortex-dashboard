@@ -809,7 +809,10 @@ const ValidatorOverview = () => {
                 />
               </Col>
             )}
-            {nodeAddress && <GovernanceCard identity={nodeAddress} />}
+            {/* Governance is mainnet's (testnet has none). */}
+            {nodeAddress && !isTestnet && (
+              <GovernanceCard identity={nodeAddress} />
+            )}
             {/* Last: its vote account's recent changes (when any). */}
             {nodeAddress && voteAddress && (
               <Col xs={12}>
