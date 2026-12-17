@@ -666,8 +666,12 @@ export const ValidatorSfdpBox = ({ nodeAddress }: Props) => {
     context?.validatorStatusSummaryState.data.get(VALIDATOR_STATUS_SUMMARY_KEY)
       ?.sfdpProgram;
   const participant = status?.sfdp.participant;
-  if (!status || !isSfdpState(participant?.state)) return null;
-  const stake = status.sfdp.stake;
+  const stake = status?.sfdp.stake;
+  // A participant, or SFDP stake on a validator missing from the
+  // participant list (a new identity: Yield Lab, 2026-12).
+  const delegated =
+    !!stake && stake.effective + stake.activating + stake.deactivating > 0;
+  if (!status || (!isSfdpState(participant?.state) && !delegated)) return null;
   const match = stake
     ? sfdpMatch(
         participant?.state,
@@ -693,9 +697,13 @@ export const ValidatorSfdpBox = ({ nodeAddress }: Props) => {
       'Status',
       <>
         <span className="fw-semibold">
-          {SFDP_STATE_LABELS[participant?.state ?? ''] ?? participant?.state}
+          {participant
+            ? (SFDP_STATE_LABELS[participant.state ?? ''] ?? participant.state)
+            : '-'}
         </span>
-        {notYetApproved && <Muted> · not yet approved for mainnet</Muted>}
+        {participant && notYetApproved && (
+          <Muted> · not yet approved for mainnet</Muted>
+        )}
       </>
     ]
   ];
@@ -758,15 +766,18 @@ export const ValidatorSfdpBox = ({ nodeAddress }: Props) => {
                 Delegations
               </Link>
             )}
-            <a
-              href={url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="d-inline-flex align-items-center gap-1"
-            >
-              solana.org
-              <FeatherIcon icon="arrow-up-right" size={12} />
-            </a>
+            {/* Its solana.org page: participants only. */}
+            {participant && (
+              <a
+                href={url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="d-inline-flex align-items-center gap-1"
+              >
+                solana.org
+                <FeatherIcon icon="arrow-up-right" size={12} />
+              </a>
+            )}
           </span>
         }
       >
