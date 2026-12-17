@@ -638,6 +638,33 @@ const ValidatorStatus = ({
   );
 };
 
+/** SFDP decision events (/validators/status sfdp.decision); 'none' (no
+ *  SFDP stake) shows nothing. */
+const SFDP_EVENTS: Record<string, string> = {
+  added: 'Added',
+  increased: 'Increased',
+  decreased: 'Decreased',
+  resized: 'Resized',
+  removing: 'Removing',
+  steady: 'No change'
+};
+/** A removal's failed checks (the published criteria), as read. */
+const SFDP_REASONS: Record<string, string> = {
+  version: 'version',
+  client: 'client',
+  commission: 'commission',
+  mevCommission: 'MEV commission',
+  externalStake: 'external stake',
+  graduation: 'graduated',
+  voting: 'voting',
+  testnetPresent: 'no testnet node',
+  testnetVersion: 'testnet version',
+  skipRate: 'skip rate',
+  dataCenter: 'data center share',
+  asn: 'ASN share',
+  unobservable: 'not visible on chain'
+};
+
 const SFDP_STATE_LABELS: Record<string, string> = {
   TestnetOnboarded: 'Testnet onboarded'
 };
@@ -717,6 +744,25 @@ export const ValidatorSfdpBox = ({ nodeAddress }: Props) => {
             <Muted> · </Muted>
             <SfdpMatchStatus match={match} program={program} />
           </>
+        )}
+      </>
+    ]);
+  // Its latest decision: what SFDP did with its stake that epoch, and
+  // for a removal the checks it failed (inferred).
+  const decision = status.sfdp.decision;
+  const event = decision?.event ? SFDP_EVENTS[decision.event] : null;
+  if (decision && event)
+    rows.push([
+      'Change',
+      <>
+        {event}
+        <Muted> · epoch {decision.epoch.toLocaleString()}</Muted>
+        {decision.reasons.length > 0 && (
+          <Muted>
+            {' '}
+            · inferred:{' '}
+            {decision.reasons.map(r => SFDP_REASONS[r] ?? r).join(', ')}
+          </Muted>
         )}
       </>
     ]);

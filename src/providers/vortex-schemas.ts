@@ -444,6 +444,19 @@ export const validatorStatusSchema = z.object({
         .nullable()
         .optional()
         .catch(null),
+      // Its latest SFDP decision record (vortex-data 5e369cd): what the
+      // program did with its stake that epoch, and for a removal the
+      // published checks it failed - inferred, the Foundation publishes
+      // neither.
+      decision: z
+        .object({
+          epoch: z.number(),
+          event: z.string().nullable().catch(null),
+          reasons: z.array(z.string()).catch([])
+        })
+        .nullable()
+        .optional()
+        .catch(null),
       // The inferred matching rule (same as the summary's sfdpProgram).
       program: sfdpProgramSchema.nullable().catch(null),
       mainnet: versionComplianceSchema.nullable().catch(null),
