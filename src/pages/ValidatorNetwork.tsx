@@ -526,7 +526,7 @@ const ValidatorNetwork = () => {
                 <Table
                   responsive
                   size="sm"
-                  className="data-table compact-rows fs-9 mt-2 mb-0"
+                  className="data-table compact-rows fs-9 mt-2 mb-0 text-nowrap"
                 >
                   <thead>
                     <tr>
@@ -624,7 +624,7 @@ const ValidatorNetwork = () => {
                     <SteadyTable
                       responsive
                       size="sm"
-                      className="data-table compact-rows fs-9 mt-2 mb-0"
+                      className="data-table compact-rows fs-9 mt-2 mb-0 text-nowrap"
                     >
                       <thead>
                         <tr>
@@ -841,7 +841,11 @@ const ValidatorNetwork = () => {
               info={`Its location and network provider (ASN) ${geoAsOf(geoSet, epoch)}, from IP geolocation (DB-IP), how much of the stake with a known location runs on the same provider and in the same data center, then its host changes: this epoch's failovers and moves, and its earlier moves.`}
             >
               {me?.geo ? (
-                <Table size="sm" className="data-table compact-rows fs-9 mb-0">
+                <Table
+                  size="sm"
+                  responsive
+                  className="data-table compact-rows fs-9 mb-0 text-nowrap"
+                >
                   <tbody>
                     <tr>
                       <td className="text-body-tertiary">Location</td>
@@ -929,7 +933,7 @@ const ValidatorNetwork = () => {
                   <Table
                     responsive
                     size="sm"
-                    className="data-table compact-rows fs-9 mb-0"
+                    className="data-table compact-rows fs-9 mb-0 text-nowrap"
                   >
                     <thead>
                       <tr>

@@ -59,7 +59,11 @@ const NetworkSummaryCard = ({
       linkLabel="Network tab"
     >
       {(geo || mine != null) && (
-        <Table size="sm" className="data-table compact-rows fs-9 mb-3">
+        <Table
+          size="sm"
+          responsive
+          className="data-table compact-rows fs-9 mb-3 text-nowrap"
+        >
           <tbody>
             {geo && (
               <tr>

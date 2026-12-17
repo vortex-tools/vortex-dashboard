@@ -254,7 +254,11 @@ const HostChangesCard = ({
           <h6 className="fs-10 text-uppercase text-body-tertiary mb-2">
             This epoch
           </h6>
-          <Table size="sm" className="data-table compact-rows fs-9 mb-3">
+          <Table
+            size="sm"
+            responsive
+            className="data-table compact-rows fs-9 mb-3 text-nowrap"
+          >
             <tbody>
               {now.map((l, i) => {
                 const at = l.kind === 'stay' ? l.out : l.e;
@@ -334,7 +338,11 @@ const HostChangesCard = ({
           <h6 className="fs-10 text-uppercase text-body-tertiary mb-2">
             {since ? 'Earlier migrations' : 'Migrations'}
           </h6>
-          <Table size="sm" className="data-table compact-rows fs-9 mb-0">
+          <Table
+            size="sm"
+            responsive
+            className="data-table compact-rows fs-9 mb-0 text-nowrap"
+          >
             <tbody>
               {shownMoves.map(m => (
                 <tr key={m.epoch}>

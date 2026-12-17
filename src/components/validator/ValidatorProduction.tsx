@@ -105,7 +105,11 @@ const ValidatorProduction = ({
           <TableSkeleton inCard rows={9} />
         </div>
       ) : (
-        <Table responsive size="sm" className="data-table fs-9 mb-0">
+        <Table
+          responsive
+          size="sm"
+          className="data-table fs-9 mb-0 text-nowrap"
+        >
           <thead className="text-nowrap">
             <tr>
               <th>Epoch</th>
@@ -197,7 +201,7 @@ const ValidatorProduction = ({
                             : 0;
                         return ahead > 0 ? (
                           <span
-                            className="d-block text-body-tertiary fs-10"
+                            className="text-body-tertiary fs-10 ms-1"
                             title={`${ahead.toLocaleString()} more of its ${scheduledSlots!.toLocaleString()} leader slots are still to come this epoch`}
                           >
                             ({ahead.toLocaleString()} upcoming)

@@ -57,7 +57,11 @@ const GovernanceCard = ({ identity }: { identity: string }) => {
         linkLabel="All proposals"
         info="Its vote on each Solana governance proposal (its snapshot stake on hover), the epoch the vote closed, and how much of that stake its stakers voted themselves."
       >
-        <Table size="sm" className="data-table compact-rows fs-9 mb-0">
+        <Table
+          size="sm"
+          responsive
+          className="data-table compact-rows fs-9 mb-0 text-nowrap"
+        >
           <thead>
             <tr>
               <th>Proposal</th>

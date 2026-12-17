@@ -379,12 +379,12 @@ const full = (h: number, kind: SkeletonCard['kind'] = 'table') =>
 /** Each validator tab's layout, from its loaded cards (desktop). */
 export const SKELETON = {
   overview: [
-    [half(301, 'list'), half(301, 'list')],
+    [half(272, 'list'), half(272, 'list')],
     // Notices (most validators have one).
     [full(98, 'list')],
     { stats: 4 },
-    // Voting / Production (the current epoch's row has its upcoming slots).
-    [half(403), half(403)],
+    // Voting / Production (the current epoch's upcoming slots on its line).
+    [half(388), half(388)],
     [half(303), half(303)]
   ],
   /** Below the live strip and stat cards (shown once its row is in). */
