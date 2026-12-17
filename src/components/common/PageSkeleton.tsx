@@ -388,7 +388,14 @@ export const SKELETON = {
     [half(303), half(303)]
   ],
   /** Below the live strip and stat cards (shown once its row is in). */
-  votingCards: [[full(191, 'chart')], [full(1088)], [full(449)]],
+  votingCards: [[full(191, 'chart')], [full(678)], [full(364)]],
+  /** The same with nothing to list (no divergent or missed votes): each
+   *  table card is one line. */
+  votingCardsNone: [
+    [full(191, 'chart')],
+    [full(93, 'list')],
+    [full(90, 'list')]
+  ],
   production: [{ stats: 6 }, [full(621)], [full(939)]],
   network: [
     { stats: 4 },

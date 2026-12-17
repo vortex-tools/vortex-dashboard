@@ -263,7 +263,11 @@ const ValidatorDivergentVotes = () => {
               <PageSkeleton
                 rows={
                   row
-                    ? SKELETON.votingCards
+                    ? // The row knows whether there's anything to list:
+                      // nothing makes both table cards one line.
+                      row.skippedNotarizedSlots + row.missedSlots === 0
+                      ? SKELETON.votingCardsNone
+                      : SKELETON.votingCards
                     : [
                         // The live strip on the current epoch.
                         ...(epoch == null || epoch === currentEpoch
