@@ -96,7 +96,7 @@ const HOST_MOVES_SHOWN = 10;
 
 const pct = (x: number | null | undefined, digits = 1) =>
   x == null
-    ? '—'
+    ? '-'
     : `${(x * 100).toLocaleString('en-US', { maximumFractionDigits: digits })}%`;
 
 /**
@@ -400,14 +400,14 @@ const ValidatorNetwork = () => {
           <Col xs={6} lg={3}>
             <StatCard
               label="Slot Pace"
-              value={pace?.p50Ms != null ? `${Math.round(pace.p50Ms)}ms` : '—'}
+              value={pace?.p50Ms != null ? `${Math.round(pace.p50Ms)}ms` : '-'}
               tone={producer?.lagging ? 'warning' : undefined}
               sublabel={
                 <span
                   title={`Its median time per slot within its leader windows (slots 2-4, each from its own previous block)${pace?.p90Ms != null ? `; 90th percentile ${Math.round(pace.p90Ms)} ms` : ''}. Lagging: 1.25x the cluster's or more.`}
                 >
                   {producer?.lagging ? 'Lagging · ' : ''}
-                  {slotMs != null ? `cluster ${Math.round(slotMs)}ms` : '—'}
+                  {slotMs != null ? `cluster ${Math.round(slotMs)}ms` : '-'}
                 </span>
               }
             />
@@ -838,7 +838,7 @@ const ValidatorNetwork = () => {
             <SectionCard
               title="Where It Runs"
               icon="map-pin"
-              info={`Its location and network provider (ASN) ${geoAsOf(geoSet, epoch)}, from IP geolocation (DB-IP), and how much of the stake with a known location runs on the same provider (ASN), and in the same data center (that provider in its city).`}
+              info={`Its location and network provider (ASN) ${geoAsOf(geoSet, epoch)}, from IP geolocation (DB-IP), how much of the stake with a known location runs on the same provider and in the same data center, then its host changes: this epoch's failovers and moves, and its earlier moves.`}
             >
               {me?.geo ? (
                 <Table size="sm" className="data-table compact-rows fs-9 mb-0">
@@ -846,7 +846,7 @@ const ValidatorNetwork = () => {
                     <tr>
                       <td className="text-body-tertiary">Location</td>
                       <td>
-                        {placeOf(me) ?? '—'}
+                        {placeOf(me) ?? '-'}
                         {me.geo.country && me.geo.city && (
                           <span className="text-body-tertiary">
                             {' '}
@@ -862,7 +862,7 @@ const ValidatorNetwork = () => {
                     <tr>
                       <td className="text-body-tertiary">Provider</td>
                       <td>
-                        {me.geo.asnOrganization ?? '—'}
+                        {me.geo.asnOrganization ?? '-'}
                         {me.geo.asn != null && (
                           <span className="text-body-tertiary">
                             {' '}
@@ -904,6 +904,16 @@ const ValidatorNetwork = () => {
               ) : (
                 <UntrackedState>No location on record.</UntrackedState>
               )}
+              {/* Its host history in the same card (Justin, 2026-12-17:
+                  one hosting card, not two). */}
+              <div className="border-top border-translucent mt-3 pt-3">
+                <HostChangesCard
+                  identity={node}
+                  currentEpoch={currentEpoch}
+                  bare
+                  placeShown
+                />
+              </div>
             </SectionCard>
           </Col>
           <Col xs={12} lg={6}>
@@ -1015,7 +1025,6 @@ const ValidatorNetwork = () => {
             )}
           </Col>
         </Row>
-        <HostChangesCard identity={node} currentEpoch={currentEpoch} />
       </div>
     );
   };

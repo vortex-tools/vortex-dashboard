@@ -393,9 +393,11 @@ export const SKELETON = {
   network: [
     { stats: 4 },
     [half(330, 'block'), half(330)],
-    [half(265), half(265)],
-    [full(939)],
-    [full(194)]
+    // Where It Runs with its host history (one failover this epoch), and
+    // Divergent Votes by Region beside it.
+    [half(353), half(353)],
+    // Leader Slots: 10 past windows (none still ahead).
+    [full(475)]
   ],
   // Staging: the Block Builders card, one line for most validators.
   fees: [

@@ -508,9 +508,15 @@ const ProducerWindowsTable = ({
   // The live rows go above the first page of all windows, newest first;
   // a window the produced-blocks data already has is left to it.
   const newestPlayed = shown[0]?.firstSlot ?? -1;
+  // Timing (the Network tab) leaves out the windows still ahead: no
+  // times yet (Justin, 2026-12-17); the line above says how many.
   const liveRows =
     current && pageIndex === 0 && filter === 'all'
-      ? [...liveWin.live].filter(l => l.firstSlot > newestPlayed).reverse()
+      ? [...liveWin.live]
+          .filter(
+            l => l.firstSlot > newestPlayed && !(timing && l.state === 'ahead')
+          )
+          .reverse()
       : [];
   // In its card: the filter in the header; else above the table.
   const frame = (body: ReactNode, aside?: ReactNode) =>

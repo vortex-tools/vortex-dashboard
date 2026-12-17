@@ -121,12 +121,15 @@ const eventWhat = (e: Event) => {
 const HostChangesCard = ({
   identity,
   currentEpoch,
-  bare = false
+  bare = false,
+  placeShown = false
 }: {
   identity: string;
   currentEpoch: number | null;
   /** Its content without the card (inside another, e.g. Network). */
   bare?: boolean;
+  /** The card above already shows where it runs: say only since when. */
+  placeShown?: boolean;
 }) => {
   const context = useContext(VortexDataContext);
   const fetchData = context?.hostChangesState.fetchData;
@@ -201,19 +204,31 @@ const HostChangesCard = ({
           fresh failover is still being confirmed, says so. */}
       {(live || latest) && (
         <p className="fs-9 mb-1">
-          <span className="text-body-tertiary">Now at </span>
-          <span className="fw-semibold">
-            {live
-              ? place({ host: null, geo: live } as HostState)
-              : place(latest!.after)}
-          </span>
-          <span className="text-body-tertiary">
-            {switching
-              ? ' · switching hosts…'
-              : since
-                ? ` since epoch ${latest.epoch.toLocaleString()}`
-                : ''}
-          </span>
+          {placeShown ? (
+            <span className="text-body-tertiary">
+              {switching
+                ? 'Switching hosts…'
+                : since
+                  ? `Here since epoch ${latest.epoch.toLocaleString()}`
+                  : null}
+            </span>
+          ) : (
+            <>
+              <span className="text-body-tertiary">Now at </span>
+              <span className="fw-semibold">
+                {live
+                  ? place({ host: null, geo: live } as HostState)
+                  : place(latest!.after)}
+              </span>
+              <span className="text-body-tertiary">
+                {switching
+                  ? ' · switching hosts…'
+                  : since
+                    ? ` since epoch ${latest.epoch.toLocaleString()}`
+                    : ''}
+              </span>
+            </>
+          )}
         </p>
       )}
       {backup && (
