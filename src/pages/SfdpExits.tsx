@@ -60,35 +60,45 @@ const loadHistory = () =>
 /** What the dashboard calls the validator today. */
 type Shown = 'out' | 'unfit' | 'ineligible' | 'removed' | 'back';
 
-const SHOWN: Record<Shown, { label: string; bg: BadgeBg; meaning: string }> = {
-  out: {
-    label: 'Not delegated',
-    bg: 'secondary',
-    meaning:
-      'Approved, eligible, no SFDP stake now; a published exit rule fits (term ended, or graduation). A fit, not a verdict: SFDP has delegated again to validators it dropped'
-  },
-  unfit: {
-    label: 'Not delegated',
-    bg: 'warning',
-    meaning:
-      'Approved, eligible, no SFDP stake now, and no published exit rule fits'
-  },
-  ineligible: {
-    label: 'Ineligible',
-    bg: 'warning',
-    meaning: 'Fails a measured criterion now (sfdpEligible false)'
-  },
-  removed: {
-    label: 'Not listed',
-    bg: 'info',
-    meaning:
-      "Not in the Foundation's participant list as the API last read it (no SFDP state) - not necessarily removed: check the list before reading more into it"
-  },
-  back: {
-    label: 'Back',
-    bg: 'primary',
-    meaning: 'SFDP delegates to it again after the exit'
-  }
+const SHOWN: Record<Shown, { label: string; bg: BadgeBg }> = {
+  out: { label: 'Not delegated', bg: 'secondary' },
+  unfit: { label: 'Not delegated', bg: 'secondary' },
+  ineligible: { label: 'Ineligible', bg: 'warning' },
+  removed: { label: 'Not listed', bg: 'info' },
+  back: { label: 'Back', bg: 'primary' }
+};
+
+/** The published criteria a validator fails now (sfdpFailing), in words. */
+const FAILING: Record<string, string> = {
+  approved: 'not approved',
+  belowGraduation: 'graduated (300K+ SOL)',
+  versionMeetsMinimum: 'old version',
+  commissionWithinLimit: 'commission over 5%',
+  mevCommissionWithinLimit: 'MEV commission over 10%',
+  asnWithinLimit: 'too much stake on its network (ASN)',
+  dataCenterWithinLimit: 'too much stake in its data center',
+  clientAllowed: 'client not allowed',
+  externalStakeWithinLimit: 'too much other stake'
+};
+/** An exit rule that fits it (sfdpExitFits), in words. */
+const FITS: Record<string, string> = {
+  term: 'term ended',
+  graduation: 'graduated',
+  asn: 'too much stake on its network (ASN)'
+};
+
+/** Why it's out, as far as the published rules tell: a criterion it
+ *  fails now, else the exit rule that fits; '-' when none does (or it's
+ *  back). */
+const whyOf = (e: Exit): string => {
+  const s = e.now;
+  if (e.shown === 'back') return '-';
+  if (e.shown === 'removed') return 'not in the participant list';
+  if (s?.sfdpEligible === false && s.sfdpFailing?.length)
+    return s.sfdpFailing.map(f => FAILING[f] ?? f).join(', ');
+  if (s?.sfdpExitFits?.length)
+    return s.sfdpExitFits.map(f => FITS[f] ?? f).join(', ');
+  return '-';
 };
 
 const shownOf = (s: ValidatorStatusSummaryRow | undefined): Shown => {
@@ -146,7 +156,7 @@ const columns: ColumnDef<Exit>[] = [
   {
     id: 'exit',
     header: () => (
-      <span title="The epoch SFDP's stake on it was gone (over 50 SOL the epoch before, none in this one); earlier drops on hover">
+      <span title="The epoch SFDP's stake on it was gone; earlier drops on hover">
         Dropped
       </span>
     ),
@@ -154,30 +164,24 @@ const columns: ColumnDef<Exit>[] = [
     cell: ({ row: { original: e } }) => (
       <span
         title={
-          e.drops.length > 1 || e.readds.length
+          e.drops.length > 1
             ? `Dropped in ${e.drops.join(', ')}${e.readds.length ? `; delegated to again in ${e.readds.join(', ')}` : ''}`
             : undefined
         }
       >
-        Epoch {e.drops[e.drops.length - 1]}
+        {e.drops[e.drops.length - 1]}
         {e.drops.length > 1 && (
           <span className="text-body-tertiary"> · {e.drops.length}×</span>
         )}
-        {/* Delegated to again since its last drop. */}
-        {backSince(e) != null && (
-          <span className="d-block fs-10 text-body-tertiary">
-            back in epoch {backSince(e)}
-          </span>
-        )}
       </span>
     ),
-    meta: NOWRAP
+    meta: END
   },
   {
     id: 'stakePrev',
     header: () => (
       <span title="SFDP's stake on it the epoch before it was dropped">
-        SFDP stake before
+        Stake before
       </span>
     ),
     accessorFn: e => e.stakePrev ?? -1,
@@ -187,38 +191,26 @@ const columns: ColumnDef<Exit>[] = [
   },
   {
     id: 'stakeNow',
-    header: () => (
-      <span title="SFDP's stake on it now (effective this epoch): 0 while it isn't delegated to">
-        SFDP stake now
-      </span>
-    ),
+    header: () => <span title="SFDP's stake on it this epoch">Stake now</span>,
     accessorFn: e => e.now?.sfdpStake ?? -1,
     cell: ({ row: { original: e } }) =>
-      e.now?.sfdpStake != null ? (
-        e.now.sfdpStake > 0 ? (
-          compactSol(e.now.sfdpStake)
-        ) : (
-          <span className="text-body-tertiary">◎0</span>
-        )
-      ) : (
-        '-'
-      ),
+      e.now?.sfdpStake ? compactSol(e.now.sfdpStake) : '-',
     meta: END
   },
   {
     id: 'shown',
-    header: () => (
-      <span title="What the dashboard calls it today, from the API's fields (on hover)">
-        Shown as
-      </span>
-    ),
+    header: 'Status',
     accessorFn: e => e.shown,
     cell: ({ row: { original: e } }) => {
       const m = SHOWN[e.shown];
+      const since = e.shown === 'back' ? backSince(e) : null;
       return (
-        <Badge bg={m.bg} title={m.meaning}>
-          {m.label}
-        </Badge>
+        <>
+          <Badge bg={m.bg}>{m.label}</Badge>
+          {since != null && (
+            <span className="text-body-tertiary ms-1">since {since}</span>
+          )}
+        </>
       );
     },
     meta: NOWRAP
@@ -226,67 +218,33 @@ const columns: ColumnDef<Exit>[] = [
   {
     id: 'why',
     header: () => (
-      <span title="The API's fields behind it: participant state, the exit rules that fit (sfdpExitFits), eligibility and the failing criteria">
-        API says
+      <span title="The published criterion it fails now, else the exit rule that fits it. Inferred: the Foundation publishes neither its decisions nor reasons">
+        Why (inferred)
       </span>
     ),
-    accessorFn: e =>
-      [e.now?.sfdpState, ...(e.now?.sfdpExitFits ?? [])]
-        .filter(Boolean)
-        .join(' '),
-    cell: ({ row: { original: e } }) => {
-      const s = e.now;
-      if (!s?.sfdpState) return <span className="text-body-tertiary">-</span>;
-      const bits = [
-        s.sfdpState,
-        s.sfdpExitFits && exitFitsText(s.sfdpExitFits),
-        s.sfdpEligible === false
-          ? s.sfdpFailing?.length
-            ? `fails ${s.sfdpFailing.join(', ')}`
-            : 'not eligible'
-          : s.sfdpEligible
-            ? 'eligible'
-            : null
-      ].filter(Boolean);
-      return <span className="fs-10">{bits.join(' · ')}</span>;
-    },
+    accessorFn: e => whyOf(e),
     meta: NOWRAP
   },
   {
     id: 'term',
     header: () => (
-      <span title="Its onboarding epoch and when its 12-month term ends, as the API has them (est.: the onboarding epoch's start isn't recorded; over by the API's 340-epoch fallback)">
-        Term
-      </span>
+      <span title="When its 12-month term ends (or ended)">Term ends</span>
     ),
     accessorFn: e => e.now?.sfdpTermEndsAt ?? -1,
-    cell: ({ row: { original: e } }) => {
-      const s = e.now;
-      if (s?.sfdpOnboardingEpoch == null && s?.sfdpTermEndsAt == null)
-        return <span className="text-body-tertiary">-</span>;
-      return (
-        <span className="fs-10">
-          {s.sfdpOnboardingEpoch != null && `from ${s.sfdpOnboardingEpoch}`}
-          {s.sfdpTermEndsAt != null
-            ? ` · ${s.sfdpTermEndsAt * 1000 < Date.now() ? 'ended' : 'ends'} ${date(s.sfdpTermEndsAt)}`
-            : // No start recorded for its onboarding epoch: over by
-              // the API's fallback (340+ epochs, more than a year).
-              s.sfdpTermEstimated && ' · over (est.)'}
-        </span>
-      );
-    },
+    cell: ({ row: { original: e } }) =>
+      e.now?.sfdpTermEndsAt != null ? date(e.now.sfdpTermEndsAt) : '-',
     meta: NOWRAP
   }
 ];
 
-const FILTERS: Array<[Shown | 'all', string]> = [
-  ['all', 'All'],
-  ['out', 'Not delegated'],
-  ['unfit', 'No rule fits'],
-  ['ineligible', 'Ineligible'],
-  ['removed', 'Not listed'],
-  ['back', 'Back']
+type Filter = 'outNow' | 'back' | 'all';
+const FILTERS: Array<[Filter, string]> = [
+  ['outNow', 'Out now'],
+  ['back', 'Back'],
+  ['all', 'All']
 ];
+const inFilter = (e: Exit, f: Filter) =>
+  f === 'all' || (f === 'back' ? e.shown === 'back' : e.shown !== 'back');
 
 /**
  * Every validator SFDP stopped delegating to in its last 50 epochs, and
@@ -351,14 +309,16 @@ const SfdpExits = () => {
     });
   }, [history, summary]);
 
-  const [filter, setFilter] = useState<Shown | 'all'>('all');
+  // Opens on the ones still out: most dropped validators come back.
+  const [filter, setFilter] = useState<Filter>('outNow');
   const counts = useMemo(() => {
     const c: Record<string, number> = { all: exits?.length ?? 0 };
     for (const e of exits ?? []) c[e.shown] = (c[e.shown] ?? 0) + 1;
+    c.outNow = c.all - (c.back ?? 0);
     return c;
   }, [exits]);
   const shown = useMemo(
-    () => (exits ?? []).filter(e => filter === 'all' || e.shown === filter),
+    () => (exits ?? []).filter(e => inFilter(e, filter)),
     [exits, filter]
   );
   const table = useAdvanceTable({
@@ -371,6 +331,11 @@ const SfdpExits = () => {
     resetPageKey: filter,
     initialState: { sorting: [{ id: 'exit', desc: true }] }
   });
+  // Stake now is 0 for every validator still out: shown with Back / All.
+  const { setColumnVisibility } = table;
+  useEffect(() => {
+    setColumnVisibility({ stakeNow: filter !== 'outNow' });
+  }, [filter, setColumnVisibility]);
   const first = history?.[0]?.epoch;
   const last = history?.[history.length - 1]?.epoch;
 
@@ -380,10 +345,9 @@ const SfdpExits = () => {
         <div className="col-auto">
           <h1 className="h3">SFDP Exits</h1>
           <p className="text-body-tertiary lh-sm mb-0 mt-1">
-            Every validator the Solana Foundation Delegation Program stopped
+            Validators the Solana Foundation Delegation Program stopped
             delegating to
             {first != null && last != null ? ` in epochs ${first}–${last}` : ''}
-            , and what the API says about it now
           </p>
         </div>
         <div className="col-auto">
@@ -403,39 +367,37 @@ const SfdpExits = () => {
           <div className="row g-3">
             <div className="col-6 col-lg-3">
               <StatCard
-                label="Validators Dropped"
+                label="Dropped"
                 value={counts.all.toLocaleString()}
                 sublabel={`${exits.reduce((a, e) => a + e.drops.length, 0).toLocaleString()} drops in ${EPOCHS} epochs`}
               />
             </div>
             <div className="col-6 col-lg-3">
               <StatCard
-                label="Not Delegated Now"
-                value={(
-                  (counts.out ?? 0) + (counts.unfit ?? 0)
-                ).toLocaleString()}
-                sublabel="eligible, no SFDP stake"
+                label="Out Now"
+                value={(counts.outNow ?? 0).toLocaleString()}
+                sublabel="no SFDP stake"
               />
             </div>
             <div className="col-6 col-lg-3">
               <StatCard
                 label="Back"
                 value={(counts.back ?? 0).toLocaleString()}
-                sublabel="SFDP delegates to them again"
+                sublabel="delegated to again"
               />
             </div>
             <div className="col-6 col-lg-3">
               <StatCard
-                label="No Rule Fits"
-                value={(counts.unfit ?? 0).toLocaleString()}
-                sublabel="neither term nor graduation"
+                label="Not Listed"
+                value={(counts.removed ?? 0).toLocaleString()}
+                sublabel="not in the participant list"
               />
             </div>
           </div>
           <SectionCard
             title="Dropped Validators"
             icon="log-out"
-            info={`Each validator SFDP stopped delegating to in its last ${EPOCHS} epochs (from /pool SFDP's history: over 50 SOL one epoch, none the next), its latest drop first, with today's fields from /validators/status/summary and what the dashboard shows for them. Hover a badge for its rule.`}
+            info={`Each validator SFDP stopped delegating to in its last ${EPOCHS} epochs (over 50 SOL one epoch, none the next), latest drop first. Why: the published criterion it fails now, else the exit rule that fits - inferred, the Foundation publishes neither.`}
           >
             <AdvanceTableProvider {...table}>
               <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
