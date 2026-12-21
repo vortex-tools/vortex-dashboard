@@ -266,6 +266,23 @@ export interface ValidatorStatus {
     shareOfTotal: number | null;
     delinquent: boolean;
   } | null;
+  // What else the summary says, when the API has it (the app passes only
+  // the fields above).
+  firstEpoch?: number | null;
+  firstEpochIsRecordStart?: boolean;
+  concentration?: {
+    dataCenterStakeShare: number | null;
+    dataCenterValidators: number | null;
+  } | null;
+  voteState?: {
+    inflationRewardsCommissionBps: number | null;
+    blockRevenueCommissionBps: number | null;
+  } | null;
+  sfdp?: {
+    participant: { state: string | null } | null;
+    stake: { effective: number | null } | null;
+  } | null;
+  doubleZero?: { connected: boolean } | null;
 }
 
 export const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
@@ -348,6 +365,44 @@ export const MISSING = 'missing' as const;
 export const PASS = 'pass' as const;
 export type Verdict = Meta | typeof MISSING | typeof PASS;
 
+const pct = (x: number) =>
+  `${x * 100 >= 10 ? Math.round(x * 100) : +(x * 100).toFixed(2)}%`;
+
+/** The status facts past the first sentence: what it charges, where it
+ *  sits, how long it has voted, SFDP and DoubleZero - each only when the
+ *  API has it, so every validator's page says something of its own. */
+const moreFacts = (s: ValidatorStatus): string[] => {
+  const out: string[] = [];
+  const v = s.voteState;
+  if (v?.inflationRewardsCommissionBps != null) {
+    const block =
+      v.blockRevenueCommissionBps != null
+        ? ` and ${pct(v.blockRevenueCommissionBps / 1e4)} of block revenue`
+        : '';
+    out.push(
+      `It takes ${pct(v.inflationRewardsCommissionBps / 1e4)} commission on inflation rewards${block}.`
+    );
+  }
+  if (s.firstEpoch != null && !s.firstEpochIsRecordStart)
+    out.push(`It has voted since epoch ${s.firstEpoch}.`);
+  const c = s.concentration;
+  if (c?.dataCenterValidators != null && c.dataCenterStakeShare != null)
+    out.push(
+      c.dataCenterValidators <= 1
+        ? `It is the only validator in its data center.`
+        : `${c.dataCenterValidators} validators share its data center, holding ${pct(c.dataCenterStakeShare)} of all stake together.`
+    );
+  const st = s.sfdp?.participant?.state;
+  if (st) {
+    const fd = s.sfdp?.stake?.effective;
+    out.push(
+      `Solana Foundation Delegation Program: ${st.toLowerCase()}${fd ? `, with ${sol(fd)} SOL delegated by the Foundation` : ''}.`
+    );
+  }
+  if (s.doubleZero?.connected) out.push(`It is connected to DoubleZero.`);
+  return out;
+};
+
 const validatorMeta = (
   env: Site,
   address: string,
@@ -398,6 +453,7 @@ const validatorMeta = (
       `${subject} ${sol(s.stake.activatedStake)} SOL staked${share}${client}${where}.${s.stake.delinquent ? ' It is currently delinquent.' : ''}`
     );
   }
+  if (s) facts.push(...moreFacts(s));
   facts.push(`Identity ${s?.identity ?? 'unknown'}, vote account ${vote}.`);
   const title =
     (named || tab.seg
