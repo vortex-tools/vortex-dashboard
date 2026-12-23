@@ -104,6 +104,8 @@ const historySchema = z.object({
       deactivating: num,
       inflationReward: num,
       blockReward: num,
+      // The epoch in progress (vortex-data b607d4a1): rewards not paid yet.
+      rewardsPending: z.boolean().optional().catch(undefined),
       byValidator: z.array(holding).catch([]),
       // The rest together; validators null for large authorities.
       other: z
@@ -334,11 +336,14 @@ const AccountsCard = ({
   address,
   role,
   epochs,
+  current,
   accountsEver
 }: {
   address: string;
   role: View;
   epochs: number[];
+  /** The epoch in progress, if listed (its rewards aren't paid yet). */
+  current?: number | null;
   /** Over 100,000, the API can't export its rewards (no stored list). */
   accountsEver: number | null;
 }) => {
@@ -424,6 +429,7 @@ const AccountsCard = ({
             {epochs.map(e => (
               <option key={e} value={e}>
                 Epoch {e}
+                {e === current ? ' (current)' : ''}
               </option>
             ))}
           </Form.Select>
@@ -780,7 +786,11 @@ const StakeAuthority = () => {
               mono={false}
               label="Stake"
               value={latest ? sol(working(latest)) : '-'}
-              sublabel={latest ? `epoch ${latest.epoch}` : undefined}
+              sublabel={
+                latest
+                  ? `epoch ${latest.epoch}${latest.rewardsPending ? ' (current)' : ''}`
+                  : undefined
+              }
             />
           </Col>
           <Col xs={6} xl={3}>
@@ -829,6 +839,7 @@ const StakeAuthority = () => {
             address={address}
             role={role}
             epochs={newestFirst}
+            current={latest?.rewardsPending ? latest.epoch : null}
             accountsEver={s?.accountsEver ?? null}
           />
         )}
