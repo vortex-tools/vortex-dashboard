@@ -40,6 +40,12 @@ echarts.use([
 
 type Role = 'withdrawer' | 'staker' | 'custodian';
 const ROLES: Role[] = ['withdrawer', 'staker', 'custodian'];
+/** The page's view: every account it holds any role on (each once, with
+ *  its roles: the API's role=any), or one role's. */
+type View = 'any' | Role;
+/** "the withdrawer" / "an authority", for sentences. */
+const viewText = (v: View) =>
+  v === 'any' ? 'an authority' : `the ${ROLE_LABEL[v].toLowerCase()}`;
 const ROLE_LABEL: Record<Role, string> = {
   withdrawer: 'Withdrawer',
   staker: 'Staker',
@@ -126,6 +132,8 @@ const accountsSchema = z.object({
     .array(
       z.object({
         stakeAccount: z.string(),
+        // role=any: the roles the address holds on it.
+        roles: z.array(z.string()).optional().catch(undefined),
         voteKey: z.string().nullable().catch(null),
         name: z.string().nullable().catch(null),
         state: z.string().nullable().optional().catch(null),
@@ -142,7 +150,7 @@ const accountsSchema = z.object({
 type Accounts = z.infer<typeof accountsSchema>;
 
 const sol = (l: number | null | undefined, d = 0) =>
-  l == null ? '—' : formatLamports(l, d);
+  l == null ? '-' : formatLamports(l, d);
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 const rewardOf = (r: {
   inflationReward: number | null;
@@ -184,7 +192,7 @@ const HistoryChart = ({ rows }: { rows: EpochRow[] }) => {
           (r.deactivating
             ? `<div>Deactivating ${sol(r.deactivating)}</div>`
             : '') +
-          `<div>Stake accounts ${r.accounts?.toLocaleString() ?? '—'}</div>` +
+          `<div>Stake accounts ${r.accounts?.toLocaleString() ?? '-'}</div>` +
           (rewardOf(r) != null
             ? `<div class="text-body-tertiary">Rewards ${sol(rewardOf(r), 2)}</div>`
             : '')
@@ -297,13 +305,13 @@ const WhereCard = ({ row }: { row: EpochRow }) => {
                   )}
                 </td>
                 <td className="text-end">
-                  {v.accounts?.toLocaleString() ?? '—'}
+                  {v.accounts?.toLocaleString() ?? '-'}
                 </td>
                 <td className="text-end text-nowrap">{sol(v.effective)}</td>
                 <td className="text-end">
                   {total && v.effective != null
                     ? `${((v.effective / total) * 100).toFixed(1)}%`
-                    : '—'}
+                    : '-'}
                 </td>
               </tr>
             ))}
@@ -326,7 +334,7 @@ const AccountsCard = ({
   accountsEver
 }: {
   address: string;
-  role: Role;
+  role: View;
   epochs: number[];
   /** Over 100,000, the API can't export its rewards (no stored list). */
   accountsEver: number | null;
@@ -381,7 +389,7 @@ const AccountsCard = ({
     <SectionCard
       title="Stake Accounts"
       icon="layers"
-      info={`Every stake account it was the ${ROLE_LABEL[role].toLowerCase()} of at the end of the epoch you pick: the validator it was delegated to, its stake and rewards. Sorted by the API, 25 at a time. Download CSV: every epoch of every one of its stake accounts over its whole history (account by account, oldest epoch first; amounts in SOL), with locked - whether that account's lockup was still in force at the epoch's end, so the reward couldn't be withdrawn yet (blank where the lockup or the epoch's block times aren't recorded).`}
+      info={`Every stake account it was ${viewText(role)} of at the end of the epoch you pick${role === 'any' ? ' (each once, with the roles it held)' : ''}: the validator it was delegated to, its stake and rewards. Sorted by the API, 25 at a time. Download CSV: every epoch of every one of its stake accounts over its whole history (account by account, oldest epoch first; amounts in SOL), with locked - whether that account's lockup was still in force at the epoch's end, so the reward couldn't be withdrawn yet (blank where the lockup or the epoch's block times aren't recorded).`}
       aside={
         tooBig ? (
           <span
@@ -444,6 +452,7 @@ const AccountsCard = ({
             <thead>
               <tr className="text-nowrap">
                 <th>Stake Account</th>
+                {role === 'any' && <th>Roles</th>}
                 <th>Validator</th>
                 <th className="text-end">Effective</th>
                 <th className="text-end">Activating</th>
@@ -468,23 +477,30 @@ const AccountsCard = ({
                         </span>
                       )}
                     </td>
+                    {role === 'any' && (
+                      <td className="text-nowrap text-body-secondary">
+                        {(a.roles ?? [])
+                          .map(r => ROLE_LABEL[r as Role] ?? r)
+                          .join(', ') || '-'}
+                      </td>
+                    )}
                     <td className="text-truncate" style={{ maxWidth: '14rem' }}>
                       {a.voteKey ? (
                         <ValidatorLink address={a.voteKey}>
                           {a.name ?? short(a.voteKey)}
                         </ValidatorLink>
                       ) : (
-                        '—'
+                        '-'
                       )}
                     </td>
                     <td className="text-end text-nowrap">
                       {sol(a.effective, 2)}
                     </td>
                     <td className="text-end text-nowrap">
-                      {a.activating ? sol(a.activating, 2) : '—'}
+                      {a.activating ? sol(a.activating, 2) : '-'}
                     </td>
                     <td className="text-end text-nowrap">
-                      {a.deactivating ? sol(a.deactivating, 2) : '—'}
+                      {a.deactivating ? sol(a.deactivating, 2) : '-'}
                     </td>
                     <td className="text-end text-nowrap">
                       {sol(rewardOf(a), 4)}
@@ -540,9 +556,11 @@ const StakeAuthority = () => {
   const { address = '' } = useParams();
   const [params, setParams] = useSearchParams();
   const asked = params.get('role');
-  const role: Role = (ROLES as string[]).includes(asked ?? '')
+  // Every account it holds a role on by default (Justin, 2026-12-23: his
+  // stake hid between the staker and withdrawer views); one role by ?role=.
+  const role: View = (ROLES as string[]).includes(asked ?? '')
     ? (asked as Role)
-    : 'withdrawer';
+    : 'any';
   // Its other roles (from /stake/resolve), for the switch.
   const [roles, setRoles] = useState<Role[]>([]);
   const [data, setData] = useState<History | null>(null);
@@ -628,14 +646,18 @@ const StakeAuthority = () => {
           <KeyTitle address={address} label="address" />
         </>
       }
+      // All roles: 'Authority' (naming every role wrapped the header);
+      // one role: its Solana name.
       subtitle={
-        AUTHORITY_NAME[role].charAt(0).toUpperCase() +
-        AUTHORITY_NAME[role].slice(1)
+        role === 'any'
+          ? 'Authority'
+          : AUTHORITY_NAME[role].charAt(0).toUpperCase() +
+            AUTHORITY_NAME[role].slice(1)
       }
       extra={
         roles.length > 1 && (
           <ButtonGroup size="sm">
-            {roles.map(r => (
+            {(['any', ...roles] as View[]).map(r => (
               <ToggleButton
                 key={r}
                 id={`role-${r}`}
@@ -648,14 +670,15 @@ const StakeAuthority = () => {
                   setParams(
                     p => {
                       const n = new URLSearchParams(p);
-                      n.set('role', r);
+                      if (r === 'any') n.delete('role');
+                      else n.set('role', r);
                       return n;
                     },
                     { replace: true }
                   )
                 }
               >
-                {ROLE_LABEL[r]}
+                {r === 'any' ? 'All' : ROLE_LABEL[r]}
               </ToggleButton>
             ))}
           </ButtonGroup>
@@ -672,7 +695,7 @@ const StakeAuthority = () => {
           {error === 'invalid address'
             ? 'That isn\u2019t a valid Solana address: check it for a typo (base58, 32\u201344 characters).'
             : error === 'not found'
-              ? `This address isn’t the ${ROLE_LABEL[role].toLowerCase()} of any stake account in the recorded epochs.`
+              ? `This address isn’t ${viewText(role)} of any stake account in the recorded epochs.`
               : error === 'not loaded'
                 ? 'Staker and withdrawer histories are still loading; this page fills in once they’re up.'
                 : error === 'no route'
@@ -698,7 +721,11 @@ const StakeAuthority = () => {
         {pool && (
           <div
             className="d-flex align-items-center gap-2 fs-9"
-            title={`The pool's ${AUTHORITY_NAME[role]}: it ${ROLE_WHAT[role]} the pool's stake accounts.`}
+            title={
+              role === 'any'
+                ? "An authority of the pool's stake accounts."
+                : `The pool's ${AUTHORITY_NAME[role]}: it ${ROLE_WHAT[role]} the pool's stake accounts.`
+            }
           >
             <span className="badge badge-soft badge-soft-primary">
               Stake pool
@@ -716,7 +743,7 @@ const StakeAuthority = () => {
             <StatCard
               mono={false}
               label="Stake Accounts"
-              value={(s?.accounts ?? latest?.accounts)?.toLocaleString() ?? '—'}
+              value={(s?.accounts ?? latest?.accounts)?.toLocaleString() ?? '-'}
               sublabel={
                 s?.accountsEver != null
                   ? `${s.accountsEver.toLocaleString()} ever`
@@ -728,7 +755,7 @@ const StakeAuthority = () => {
             <StatCard
               mono={false}
               label="Stake"
-              value={latest ? sol(working(latest)) : '—'}
+              value={latest ? sol(working(latest)) : '-'}
               sublabel={latest ? `epoch ${latest.epoch}` : undefined}
             />
           </Col>
@@ -749,9 +776,13 @@ const StakeAuthority = () => {
                   ? String(s.firstEpoch)
                   : rows[0]
                     ? String(rows[0].epoch)
-                    : '—'
+                    : '-'
               }
-              sublabel={`as ${ROLE_LABEL[role].toLowerCase()}`}
+              sublabel={
+                role === 'any'
+                  ? undefined
+                  : `as ${ROLE_LABEL[role].toLowerCase()}`
+              }
             />
           </Col>
         </Row>
