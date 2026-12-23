@@ -67,6 +67,9 @@ const historySchema = z.object({
       deactivating: num,
       inflationReward: num,
       blockReward: num,
+      // The epoch in progress (vortex-data, 2026-12-23): its stake is
+      // final, its rewards aren't paid yet (null).
+      rewardsPending: z.boolean().optional().catch(undefined),
       activationEpoch: num,
       deactivationEpoch: num,
       // activating | active | deactivating | inactive (null: unknown).
@@ -107,7 +110,7 @@ type History = z.infer<typeof historySchema>;
 type EpochRow = History['epochs'][number];
 
 const sol = (l: number | null | undefined, d = 2) =>
-  l == null ? '—' : formatLamports(l, d);
+  l == null ? '-' : formatLamports(l, d);
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 /** Its stake at work in the epoch: effective (which still includes
  *  stake cooling down) plus stake warming up (a pool's transient account
@@ -521,7 +524,7 @@ const StakeAccount = () => {
               value={sol(stakeOf(latest), 0)}
               sublabel={
                 latest
-                  ? `epoch ${latest.epoch}${latest.activating ? ` · ${sol(latest.activating, 0)} activating` : latest.deactivating ? ` · ${sol(latest.deactivating, 0)} deactivating` : !stakeOf(latest) && latest.delegatedStake ? ` · ${sol(latest.delegatedStake, 0)} deactivated` : ''}`
+                  ? `epoch ${latest.epoch}${latest.rewardsPending ? ' (current)' : ''}${latest.activating ? ` · ${sol(latest.activating, 0)} activating` : latest.deactivating ? ` · ${sol(latest.deactivating, 0)} deactivating` : !stakeOf(latest) && latest.delegatedStake ? ` · ${sol(latest.delegatedStake, 0)} deactivated` : ''}`
                   : undefined
               }
             />
@@ -536,7 +539,7 @@ const StakeAccount = () => {
                     {latest.name ?? short(latest.voteKey)}
                   </ValidatorLink>
                 ) : (
-                  '—'
+                  '-'
                 )
               }
               sublabel={
@@ -562,7 +565,7 @@ const StakeAccount = () => {
             <StatCard
               mono={false}
               label="First Seen"
-              value={rows.length ? `${rows[0].epoch}` : '—'}
+              value={rows.length ? `${rows[0].epoch}` : '-'}
               sublabel={
                 latest?.activationEpoch != null
                   ? `activated epoch ${latest.activationEpoch}`
@@ -816,7 +819,15 @@ const StakeAccount = () => {
                       className={moved ? 'table-warning' : undefined}
                       title={moved ? 'Moved to this validator' : undefined}
                     >
-                      <td className="fw-semibold">{r.epoch}</td>
+                      <td className="fw-semibold text-nowrap">
+                        {r.epoch}
+                        {r.rewardsPending && (
+                          <span className="fw-normal text-body-tertiary">
+                            {' '}
+                            (current)
+                          </span>
+                        )}
+                      </td>
                       <td
                         className="text-truncate"
                         style={{ maxWidth: '16rem' }}
@@ -826,15 +837,15 @@ const StakeAccount = () => {
                             {r.name ?? short(r.voteKey)}
                           </ValidatorLink>
                         ) : (
-                          '—'
+                          '-'
                         )}
                       </td>
                       <td className="text-end">{sol(r.effective, 2)}</td>
                       <td className="text-end">
-                        {r.activating ? sol(r.activating, 2) : '—'}
+                        {r.activating ? sol(r.activating, 2) : '-'}
                       </td>
                       <td className="text-end">
-                        {r.deactivating ? sol(r.deactivating, 2) : '—'}
+                        {r.deactivating ? sol(r.deactivating, 2) : '-'}
                       </td>
                       <td className="text-end">{sol(r.inflationReward, 4)}</td>
                       <td className="text-end">{sol(r.blockReward, 4)}</td>
