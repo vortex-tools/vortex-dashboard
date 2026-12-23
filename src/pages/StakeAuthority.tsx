@@ -79,6 +79,9 @@ const holding = z.object({
 const historySchema = z.object({
   address: z.string().optional().catch(undefined),
   role: z.string().optional().catch(undefined),
+  // role=any for a big authority holding some accounts in two roles:
+  // ['byValidator'] - no per-validator split (the totals are exact).
+  partial: z.array(z.string()).optional().catch(undefined),
   summary: z
     .object({
       accountsEver: num,
@@ -563,6 +566,8 @@ const StakeAuthority = () => {
     : 'any';
   // Its other roles (from /stake/resolve), for the switch.
   const [roles, setRoles] = useState<Role[]>([]);
+  // All (role=any) refused for this address: too many accounts.
+  const [anyTooBig, setAnyTooBig] = useState(false);
   const [data, setData] = useState<History | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -610,10 +615,29 @@ const StakeAuthority = () => {
             reason === 'notLoaded' ? 'not loaded' : 'not found'
           );
         }
+        // role=any on an authority with too many accounts to merge.
+        if (r.status === 422) return Promise.reject('too many accounts');
         return Promise.reject(`HTTP ${r.status}`);
       })
       .then(j => alive && setData(historySchema.parse(j)))
-      .catch(e => alive && setError(String(e)));
+      .catch(e => {
+        if (!alive) return;
+        // Too many accounts for All: its withdrawer view (the role a
+        // big authority - a pool's - mostly holds), and no All button.
+        if (e === 'too many accounts' && role === 'any') {
+          setAnyTooBig(true);
+          setParams(
+            p => {
+              const n = new URLSearchParams(p);
+              n.set('role', 'withdrawer');
+              return n;
+            },
+            { replace: true }
+          );
+          return;
+        }
+        setError(String(e));
+      });
     return () => {
       alive = false;
     };
@@ -657,7 +681,7 @@ const StakeAuthority = () => {
       extra={
         roles.length > 1 && (
           <ButtonGroup size="sm">
-            {(['any', ...roles] as View[]).map(r => (
+            {((anyTooBig ? roles : ['any', ...roles]) as View[]).map(r => (
               <ToggleButton
                 key={r}
                 id={`role-${r}`}
@@ -795,7 +819,10 @@ const StakeAuthority = () => {
           <HistoryChart rows={rows} />
         </SectionCard>
 
-        {latest && <WhereCard row={latest} />}
+        {/* No per-validator split for some big authorities on All. */}
+        {latest && !shown?.partial?.includes('byValidator') && (
+          <WhereCard row={latest} />
+        )}
 
         {newestFirst.length > 0 && (
           <AccountsCard
