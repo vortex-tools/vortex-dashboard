@@ -32,9 +32,10 @@ const LOOK: StripLook = { size: 14, gap: 6, shape: 'block' };
 
 /** Polled this often: the strip's data refresh. */
 const POLL_MS = 2_000;
-/** Slots the playhead trails the newest loaded one by: more than a poll
- *  plus its fetch brings (~2.5 s of slots), so it never waits on data. */
-const LEAD = 16;
+/** Slots the playhead trails the newest loaded one by: more than one
+ *  burst of the ingested tip (15-40 slots every 4-6 s, measured
+ *  2026-12-24), so it never reaches the data and stalls (~11 s behind). */
+const LEAD = 48;
 
 // The live strips' palette (shared with Cluster Status). No
 // "finalizing" in the legend: the playhead trails the newest loaded slot

@@ -84,6 +84,8 @@ const LiveVoteStrip = ({ voteKey }: { voteKey: string }) => {
   return (
     <LiveSlotStrip
       recorded={meta?.finalThroughSlot ?? null}
+      // ~3.5 s behind: a late 1 s poll no longer stalls the playhead.
+      lead={16}
       oldest={slots.length ? slots[0].slot : null}
       epochStart={epochStart}
       slotMs={slotMs}

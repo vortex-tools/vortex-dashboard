@@ -24,11 +24,14 @@ const COL_GAP = 4;
 // default; data that arrives in bigger batches wants more), and jumps
 // forward if it falls further behind than JUMP.
 const LEAD = 8;
-// Pacing: a step takes the slot time scaled by how far the playhead is
-// from its lead (slower as it nears the data, faster when behind), within
-// these bounds, so it glides instead of catching the edge and waiting.
-const PACE_MIN = 0.6;
-const PACE_MAX = 1.6;
+// Pacing: a step takes the slot time, eased by how far the playhead is
+// from its lead (slower as it nears the data, faster when behind) within
+// these bounds. Gently: the data lands in bursts (the ingested tip moves
+// 15-40 slots every 4-6 s), and a wide range (0.6-1.6) made the strip race
+// after each burst and crawl before the next (steps 100-400 ms at a
+// 230 ms slot). The lead, not the pace, absorbs the bursts.
+const PACE_MIN = 0.85;
+const PACE_MAX = 1.15;
 const JUMP = 96;
 // One column's step (px), and how long the row takes to slide one step.
 const STEP = DOT + COL_GAP;
@@ -326,6 +329,10 @@ const LiveSlotStrip = ({
   }, [cursor, paused, hovering, recorded, lead]);
   // Set when a hold ends: fast-forward until back at the present.
   const catchUp = useRef(false);
+  // Read live by the loop: a new slot time (the epoch's average moves)
+  // mustn't restart it - a restart fast-forwards as if after a hold.
+  const slotMsRef = useRef(slotMs);
+  slotMsRef.current = slotMs;
   useEffect(() => {
     if (cursor == null && recorded != null) setCursor(recorded - lead);
   }, [cursor, recorded, lead]);
@@ -351,6 +358,7 @@ const LiveSlotStrip = ({
     // The next step's wait: the slot time, eased by the gap to the data.
     const delay = () => {
       if (catchUp.current) return FF_MS;
+      const slotMs = slotMsRef.current;
       const c = cursorRef.current;
       const edge = edgeRef.current;
       if (c == null || edge == null) return slotMs;
@@ -360,7 +368,7 @@ const LiveSlotStrip = ({
     };
     t = setTimeout(tick, delay());
     return () => clearTimeout(t);
-  }, [slotMs, held, lead]);
+  }, [held, lead]);
 
   const liveColumns = useMemo<Col[]>(() => {
     if (cursor == null) return [];
