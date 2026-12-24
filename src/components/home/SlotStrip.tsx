@@ -26,7 +26,9 @@ const SPAN = 512;
 const REFETCH_DEPTH = 64;
 
 // Room for more than dots here: slightly bigger blocks, spaced wider.
-const LOOK: StripLook = { size: 14, gap: 5, shape: 'block' };
+// Columns closer together under their slanted leader names (Justin,
+// 2026-12-24: 20 px a column, names at 55 degrees).
+const LOOK: StripLook = { size: 14, gap: 6, shape: 'block' };
 
 /** Polled this often: the strip's data refresh. */
 const POLL_MS = 2_000;
@@ -171,6 +173,7 @@ const SlotStrip = () => {
           onHeldChange={setHeld}
           onSlot={setLiveSlot}
           headerless
+          slantedNames
           look={LOOK}
         />
       </div>

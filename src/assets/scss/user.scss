@@ -735,3 +735,8 @@ table .vx-slot-group {
   color: var(--#{$prefix}table-color);
   border-color: var(--#{$prefix}table-border-color);
 }
+
+// Live Slots (home): the "now" column outlined in the primary color.
+.vx-now-outline {
+  border: 1.5px solid var(--#{$prefix}primary);
+}

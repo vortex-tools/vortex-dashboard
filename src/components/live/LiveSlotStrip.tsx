@@ -39,6 +39,10 @@ const FF_MS = 90;
 // Room around the newest column for its "now" backing.
 const PAD = 3;
 const CARD_W = 176; // 11rem
+// Slanted leader names above the columns (`slantedNames`): their band's
+// height and angle.
+const NAME_H = 46;
+const NAME_DEG = 55;
 
 /** How a slot is drawn: a dot class and what it means. */
 export type StripCell = { cls: string; label: string };
@@ -85,12 +89,17 @@ const Column = ({
   col,
   className = '',
   hoverSlot,
-  onHover
+  onHover,
+  name,
+  current = false
 }: {
   col: Col;
   className?: string;
   hoverSlot: number | null;
   onHover: (slot: number | null) => void;
+  /** Its leader's name, slanted above it (`slantedNames`). */
+  name?: string | null;
+  current?: boolean;
 }) => {
   const look = useContext(LookContext);
   return (
@@ -99,6 +108,26 @@ const Column = ({
       className={`position-relative d-flex flex-column flex-shrink-0 ${className}`}
       style={{ gap: look.gap }}
     >
+      {name !== undefined && (
+        // Its leader, slanted up to the right from over its middle.
+        <div className="position-relative" style={{ height: NAME_H }}>
+          <span
+            className={`position-absolute text-nowrap text-truncate ${current ? 'fw-bold text-body-emphasis' : 'text-body-tertiary'}`}
+            style={{
+              left: look.size / 2 + 3,
+              bottom: 2,
+              fontSize: 10,
+              lineHeight: 1,
+              maxWidth: 54,
+              transformOrigin: 'left bottom',
+              transform: `rotate(-${NAME_DEG}deg)`
+            }}
+            title={name ?? undefined}
+          >
+            {name ?? ''}
+          </span>
+        </div>
+      )}
       {col.cells.map(({ slot, cell }) => (
         <Link
           key={slot}
@@ -207,8 +236,12 @@ const LiveSlotStrip = ({
   headerless = false,
   look = DEFAULT_LOOK,
   className,
-  flush = false
+  flush = false,
+  slantedNames = false
 }: {
+  /** Each column's leader slanted above it, and the live slot on the
+   *  legend line instead of its card (the home page's card). */
+  slantedNames?: boolean;
   /** Cell size, gap and shape (bigger blocks where there's room). */
   look?: StripLook;
   /** Inside a card that already names it: no label row; the pause
@@ -479,13 +512,16 @@ const LiveSlotStrip = ({
               setHovering(false);
             }}
           >
-            {/* The live slot and its leader. */}
-            <SlotCard
-              slot={cursor ?? newest.start}
-              leaderNode={liveLeader}
-              leaderName={nameOf(liveLeader)}
-              className="flex-shrink-0 bg-primary-subtle border-primary-subtle"
-            />
+            {/* The live slot and its leader (slanted names: the names are
+                over the columns, the slot on the legend line). */}
+            {!slantedNames && (
+              <SlotCard
+                slot={cursor ?? newest.start}
+                leaderNode={liveLeader}
+                leaderName={nameOf(liveLeader)}
+                className="flex-shrink-0 bg-primary-subtle border-primary-subtle"
+              />
+            )}
             {/* Every window, newest first under the "now" backing; the row
               slides right as windows enter and fades out at the edge. */}
             <div
@@ -493,9 +529,18 @@ const LiveSlotStrip = ({
               className="vx-live-row position-relative overflow-hidden flex-grow-1 d-flex align-items-center"
               style={{ minWidth: 0, padding: PAD }}
             >
+              {/* The "now" column: a filled backing, or with slanted names an
+                  orange outline (Justin, 2026-12-24). */}
               <span
-                className="position-absolute rounded-2 border border-primary-subtle bg-primary-subtle"
-                style={{ left: 0, top: 0, bottom: 0, width: DOT + 2 * PAD }}
+                className={`position-absolute rounded-2 ${slantedNames ? 'vx-now-outline' : 'border border-primary-subtle bg-primary-subtle'}`}
+                style={{
+                  left: 0,
+                  // Under the newest column's slots, not its name.
+                  // (the column's gap sits between the name and its first slot)
+                  top: slantedNames ? NAME_H + COL_GAP : 0,
+                  bottom: 0,
+                  width: DOT + 2 * PAD
+                }}
               />
               <div
                 ref={trackRef}
@@ -509,6 +554,8 @@ const LiveSlotStrip = ({
                     className={i === 0 ? 'vx-col-in' : ''}
                     hoverSlot={hoverSlot}
                     onHover={setHoverSlot}
+                    name={slantedNames ? nameOf(col.leader) : undefined}
+                    current={i === 0}
                   />
                 ))}
               </div>
@@ -528,6 +575,17 @@ const LiveSlotStrip = ({
           </div>
         )}
         <div className="d-flex flex-wrap align-items-center column-gap-3 row-gap-1 fs-10 text-body-tertiary mt-2">
+          {slantedNames && newest && (
+            <span className="d-inline-flex align-items-baseline gap-2">
+              <Link
+                to={`/slot/${cursor ?? newest.start}`}
+                className="font-monospace fw-bold fs-9 text-body-emphasis"
+              >
+                {(cursor ?? newest.start).toLocaleString()}
+              </Link>
+              slot now
+            </span>
+          )}
           {legend.map(([cls, text]) => (
             <span key={text} className="d-inline-flex align-items-center gap-1">
               <StripDot cls={cls} />
