@@ -66,14 +66,14 @@ const SlotReception = ({ rows }: { rows: Reception[] }) => {
   const x = (t: number) => `${((t - t0) / span) * 100}%`;
   return (
     <SectionCard
-      title="Block Reception"
+      title="What Our Nodes Saw"
       icon="server"
       aside={
         <span className="fs-10 text-body-tertiary text-nowrap">
           0–{ms(span)} from the first event
         </span>
       }
-      info="How Vortex's own nodes received this slot's block: the verdict, then a timeline (one scale for every node) from the first shred to complete (all shreds) and frozen (replayed), with the node's vote and its skip timeout marked; then the shreds by path: Turbine, repair, and recovered by erasure coding."
+      info="How Vortex's own nodes received this block - what they saw, not when the cluster had it (Turbine timing depends on each node's stake and place in the tree). A line per node: its verdict, a timeline on one scale for every node from the first shred to complete (all shreds) and frozen (replayed), its vote and skip timeout marked, then its shreds by path: Turbine, repair, recovered by erasure coding."
     >
       <div className="d-flex flex-column gap-2 fs-9">
         {rows.map(r => {
