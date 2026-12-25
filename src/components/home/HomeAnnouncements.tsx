@@ -151,12 +151,25 @@ const HomeAnnouncements = () => {
         else behind += v.validators;
       const share = latestVersions?.stake ? ready / latestVersions.stake : null;
       const names = ms.map(m => m.version!);
-      const post = (announcements ?? []).find(
+      // Its post: an upgrade post naming its epoch, else one sharing a
+      // version (minimums included: "at least Agave 4.5.2"); each post
+      // goes with one release only.
+      const shares = (a: Announcement) =>
+        [...a.versions, ...a.minVersions].some(v =>
+          names.includes(v.replace(/^v/, ''))
+        );
+      const candidates = (announcements ?? []).filter(
         a =>
           a.cluster === cluster &&
           a.kind === 'upgrade' &&
-          a.versions.some(v => names.includes(v.replace(/^v/, '')))
+          !releasePosts.has(a.id) &&
+          (a.epochs.includes(from) || shares(a))
       );
+      const post =
+        candidates.find(a => a.epochs.includes(from)) ??
+        candidates.find(
+          a => !(a.epochs.length && changes.has(a.epochs[0])) && shares(a)
+        );
       if (post) releasePosts.add(post.id);
       const check = ms.find(m => m.likelyCheckAt != null);
       out.push({
@@ -309,7 +322,7 @@ const HomeAnnouncements = () => {
                     href={it.post}
                     target="_blank"
                     rel="noreferrer"
-                    className="fs-10 text-body-tertiary"
+                    className="fs-10 text-body-tertiary text-nowrap"
                   >
                     post ↗
                   </a>
