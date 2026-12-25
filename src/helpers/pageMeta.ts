@@ -484,7 +484,7 @@ const validatorMeta = (
     // the index but serve it.
     // The TowerBFT history stays out of search too (Justin, 2026-12-25):
     // crawlers rendering it were ~3,700 visitors a day of API load
-    // (robots.txt disallows /validator/*/votes/ as well).
+    // (robots.txt disallows /validator/*/votes as well).
     noindex: !s || tab.seg === 'votes',
     // Per-epoch views (hundreds per validator) and the TowerBFT history:
     // served and followed, but the tab itself is what ranks.

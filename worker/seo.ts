@@ -474,7 +474,7 @@ const text = (body: string, type: string, maxAge: number) =>
 // visitors a day, tripping the API's per-client limits.
 const robots = (env: SeoEnv, origin: string) =>
   indexable(env)
-    ? `User-agent: *\nAllow: /\nDisallow: /slot/\nDisallow: /validator/*/votes/\n\nSitemap: ${origin}/sitemap.xml\n`
+    ? `User-agent: *\nAllow: /\nDisallow: /slot/\nDisallow: /validator/*/votes\n\nSitemap: ${origin}/sitemap.xml\n`
     : `# Staging: not for search engines.\nUser-agent: *\nDisallow: /\n`;
 
 const urlset = (origin: string, paths: string[]) =>
