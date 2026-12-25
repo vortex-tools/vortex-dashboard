@@ -740,3 +740,37 @@ table .vx-slot-group {
 .vx-now-outline {
   border: 1.5px solid var(--#{$prefix}primary);
 }
+
+// Slot page Block Reception: a node per line from tablet width (fixed
+// columns, the timeline between); on a phone name, verdict and figures,
+// then the timeline on its own line.
+.vx-recep {
+  .vx-recep-tl {
+    order: 9;
+    flex: 1 0 100%;
+  }
+}
+@include media-breakpoint-up(md) {
+  .vx-recep {
+    flex-wrap: nowrap !important;
+    .vx-recep-node {
+      width: 86px;
+    }
+    .vx-recep-verdict {
+      width: 104px;
+    }
+    .vx-recep-tl {
+      order: 0;
+      flex: 1 1 auto;
+      min-width: 160px;
+    }
+    .vx-recep-time {
+      width: 150px;
+      text-align: end;
+    }
+    .vx-recep-shreds {
+      width: 170px;
+      text-align: end;
+    }
+  }
+}

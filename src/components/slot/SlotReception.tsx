@@ -84,14 +84,16 @@ const SlotReception = ({ rows }: { rows: Reception[] }) => {
           ];
           const total = r.viaTurbine + r.viaRepair;
           return (
+            // One line from tablet width; on a phone the timeline drops
+            // to a line of its own under the rest (vx-recep: user.scss).
             <div
               key={r.node}
-              className="d-flex align-items-center gap-3 text-nowrap"
+              className="vx-recep d-flex flex-wrap align-items-center column-gap-3 row-gap-1 text-nowrap"
             >
-              <span className="fw-semibold" style={{ width: 86 }}>
+              <span className="vx-recep-node fw-semibold">
                 {NODE[r.node] ?? r.node}
               </span>
-              <span style={{ width: 104 }}>
+              <span className="vx-recep-verdict">
                 <Badge bg={tone} title={what}>
                   {label}
                 </Badge>
@@ -100,8 +102,8 @@ const SlotReception = ({ rows }: { rows: Reception[] }) => {
                   bar, replay on to frozen as its tail; the vote a dot, the
                   timeout a red tick. */}
               <div
-                className="position-relative flex-grow-1"
-                style={{ height: 16, minWidth: 160 }}
+                className="vx-recep-tl position-relative"
+                style={{ height: 16 }}
               >
                 <div
                   className="position-absolute bg-body-secondary rounded-pill"
@@ -162,17 +164,13 @@ const SlotReception = ({ rows }: { rows: Reception[] }) => {
                   />
                 )}
               </div>
-              <span
-                className="text-body-tertiary fs-10 text-end"
-                style={{ width: 150 }}
-              >
+              <span className="vx-recep-time text-body-tertiary fs-10">
                 {r.firstShredAt != null && r.completeAt != null
                   ? `complete in ${ms(r.completeAt - r.firstShredAt)}`
                   : '-'}
               </span>
               <span
-                className="text-body-tertiary fs-10 text-end"
-                style={{ width: 170 }}
+                className="vx-recep-shreds text-body-tertiary fs-10"
                 title={`${r.viaTurbine} by Turbine, ${r.viaRepair} by repair, ${r.recovered} recovered`}
               >
                 {total
