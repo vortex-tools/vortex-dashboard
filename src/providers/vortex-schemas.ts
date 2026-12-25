@@ -1127,8 +1127,34 @@ export type LeaderSchedule = z.infer<typeof leaderScheduleSchema>;
 // What happened on each slot of a range (/slots, <= 1,000 slots), one item
 // per slot keyed by the slot it describes (votes come from footer slot + 8
 // server-side). Fields fill in over a few seconds after the slot.
+// How each Vortex node received the slot's block (vortex-data, staging
+// 2026-12-23): when its shreds came, by which path, when it completed,
+// replayed and froze, how the node voted, and a verdict. Unix ms.
+const n_ = z.number().nullable().catch(null);
+export const receptionSchema = z.object({
+  node: z.string(),
+  verdict: z.string().nullable().catch(null),
+  firstShredAt: n_,
+  firstTurbineShredAt: n_,
+  completeAt: n_,
+  replayStartAt: n_,
+  frozenAt: n_,
+  deadAt: n_,
+  timeoutAt: n_,
+  notarizeVoteAt: n_,
+  skipVoteAt: n_,
+  viaTurbine: z.number().catch(0),
+  viaRepair: z.number().catch(0),
+  recovered: z.number().catch(0),
+  freezeAfterCompleteMs: n_,
+  replayDispatchMs: n_,
+  deadReason: z.string().nullable().catch(null)
+});
+export type Reception = z.infer<typeof receptionSchema>;
+
 export const slotInfoSchema = z.object({
   slot: z.number(),
+  reception: z.array(receptionSchema).optional().catch(undefined),
   outcome: z.enum(['block', 'skipped', 'noData']).nullable().catch(null),
   leader: z.string().nullable().catch(null),
   // A lower bound: what the slot + 8 leader had received. null stake = no

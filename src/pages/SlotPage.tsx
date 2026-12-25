@@ -14,6 +14,8 @@ import {
   OverviewTable
 } from 'components/slot/SlotTables';
 import SlotMissingVoters from 'components/slot/SlotMissingVoters';
+import SlotReception from 'components/slot/SlotReception';
+import { IS_STAGING } from 'helpers/apiEndpoint';
 import SlotStrip, { stripCaption, stripSlots } from 'components/slot/SlotStrip';
 import {
   Unrewardable,
@@ -372,6 +374,11 @@ const SlotPage = () => {
             </SectionCard>
           )}
         </div>
+
+        {/* How our own nodes received it (staging only for now). */}
+        {IS_STAGING && isAlpenglow && !!page.alpenglow?.reception?.length && (
+          <SlotReception rows={page.alpenglow.reception} />
+        )}
 
         {!isAlpenglow && page.tower && <TowerVotes tower={page.tower} />}
 
