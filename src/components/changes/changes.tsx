@@ -53,7 +53,7 @@ export const bamLabel = (e: { kind: string; bamChange?: string | null }) =>
 
 /** Versions compared by their numbers, then a release (no suffix) above
  *  its pre-releases: 4.3.2 < 4.4.0-rc.0 < 4.4.0-rc.1 < 4.4.0. */
-const compareVersions = (a: string, b: string) => {
+export const compareVersions = (a: string, b: string) => {
   const parse = (v: string) => {
     const [core, pre] = v.replace(/^v/, '').split('-', 2);
     return { nums: core.split('.').map(Number), pre: pre ?? null };
