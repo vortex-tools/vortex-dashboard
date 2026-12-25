@@ -375,8 +375,9 @@ const SlotPage = () => {
           )}
         </div>
 
-        {/* How our own nodes received it (staging only for now). */}
-        {IS_STAGING && isAlpenglow && !!page.alpenglow?.reception?.length && (
+        {/* What our own nodes saw of it, where the API has it (Justin:
+            publish with stake context, 2026-12-25). */}
+        {isAlpenglow && !!page.alpenglow?.reception?.length && (
           <SlotReception rows={page.alpenglow.reception} />
         )}
 

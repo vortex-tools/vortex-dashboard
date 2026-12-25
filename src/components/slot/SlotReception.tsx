@@ -49,7 +49,6 @@ const pctOf = (x: number | null) =>
  * (/slot alpenglow.reception): a line per node - its verdict, a timeline
  * from the first shred to complete and frozen (its vote and the skip
  * timeout marked), and how the shreds came (Turbine, repair, recovered).
- * Staging only for now.
  */
 const SlotReception = ({ rows }: { rows: Reception[] }) => {
   // One time axis for every node: from the earliest event to the latest.
