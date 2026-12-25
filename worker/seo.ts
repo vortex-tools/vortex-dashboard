@@ -468,9 +468,11 @@ const text = (body: string, type: string, maxAge: number) =>
     }
   });
 
+// Slot pages stay out of crawls (Justin, 2026-12-25): rendering one reads
+// ~600 KB from Bigtable through the API, and slots are no use in search.
 const robots = (env: SeoEnv, origin: string) =>
   indexable(env)
-    ? `User-agent: *\nAllow: /\n\nSitemap: ${origin}/sitemap.xml\n`
+    ? `User-agent: *\nAllow: /\nDisallow: /slot/\n\nSitemap: ${origin}/sitemap.xml\n`
     : `# Staging: not for search engines.\nUser-agent: *\nDisallow: /\n`;
 
 const urlset = (origin: string, paths: string[]) =>
@@ -590,8 +592,7 @@ const llms = (env: SeoEnv, origin: string) => {
 ${sections(env)
   .map(c => `- [${c.name}](${origin}${c.path})`)
   .join('\n')}
-- Validator pages: ${origin}/validator/<vote account or identity>, with tabs /voting, /production, /network, /earnings${isTestnet(env) ? '' : ', /fees, /staking'}
-- Slot pages: ${origin}/slot/<slot>${epochPages(env) ? `\n- Epoch pages: ${origin}/epoch/<epoch>: stake, validators, staking rewards and feature activations for that epoch; ${origin}/epochs lists them all` : ''}
+- Validator pages: ${origin}/validator/<vote account or identity>, with tabs /voting, /production, /network, /earnings${isTestnet(env) ? '' : ', /fees, /staking'}${epochPages(env) ? `\n- Epoch pages: ${origin}/epoch/<epoch>: stake, validators, staking rewards and feature activations for that epoch; ${origin}/epochs lists them all` : ''}
 
 ## Optional
 

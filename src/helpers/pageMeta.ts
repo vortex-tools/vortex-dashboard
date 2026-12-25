@@ -1145,7 +1145,9 @@ export const pageMeta = (
     return {
       title: `${solana(env)} slot ${m[1]}`,
       description: `What happened in ${solana(env)} slot ${m[1]}: its block or skip, its votes and certificates, and who was left out.`,
-      canonical: path
+      canonical: path,
+      // Not for search (robots.txt disallows /slot/ too).
+      noindex: true
     };
   }
   // A route the app serves that has no tags of its own (legacy redirects
