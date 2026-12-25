@@ -15,7 +15,6 @@ import {
 } from 'components/slot/SlotTables';
 import SlotMissingVoters from 'components/slot/SlotMissingVoters';
 import SlotReception from 'components/slot/SlotReception';
-import { IS_STAGING } from 'helpers/apiEndpoint';
 import SlotStrip, { stripCaption, stripSlots } from 'components/slot/SlotStrip';
 import {
   Unrewardable,
