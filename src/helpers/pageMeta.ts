@@ -482,7 +482,10 @@ const validatorMeta = (
     // A key the live directory doesn't know (a validator that left, or a
     // typo) still renders its stored history in the app: keep it out of
     // the index but serve it.
-    noindex: !s,
+    // The TowerBFT history stays out of search too (Justin, 2026-12-25):
+    // crawlers rendering it were ~3,700 visitors a day of API load
+    // (robots.txt disallows /validator/*/votes/ as well).
+    noindex: !s || tab.seg === 'votes',
     // Per-epoch views (hundreds per validator) and the TowerBFT history:
     // served and followed, but the tab itself is what ranks.
     archive: !!epoch || tab.seg === 'votes'
