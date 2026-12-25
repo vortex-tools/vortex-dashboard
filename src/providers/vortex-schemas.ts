@@ -1148,7 +1148,17 @@ export const receptionSchema = z.object({
   recovered: z.number().catch(0),
   freezeAfterCompleteMs: n_,
   replayDispatchMs: n_,
-  deadReason: z.string().nullable().catch(null)
+  deadReason: z.string().nullable().catch(null),
+  // Its stake context (vortex-data cf4e4558): whether it held our staked
+  // identity at the slot (fra and tyo fail over), its stake (lamports),
+  // and its odds of each Turbine tree position that epoch.
+  staked: z.boolean().nullable().optional().catch(null),
+  stake: z.number().nullable().optional().catch(null),
+  treeLayer: z
+    .object({ root: n_, layer1: n_, layer2Plus: n_ })
+    .nullable()
+    .optional()
+    .catch(null)
 });
 export type Reception = z.infer<typeof receptionSchema>;
 

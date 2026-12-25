@@ -1,4 +1,5 @@
 import SectionCard from 'components/common/SectionCard';
+import { compactSol } from 'components/pools/pools';
 import { Reception } from 'providers/vortex-schemas';
 import { Badge } from 'react-bootstrap';
 
@@ -40,6 +41,8 @@ const VERDICT: Record<string, [label: string, tone: Tone, what: string]> = {
 };
 
 const ms = (x: number) => `${Math.round(x).toLocaleString()} ms`;
+const pctOf = (x: number | null) =>
+  x == null ? '-' : `${(x * 100).toFixed(x < 0.1 ? 1 : 0)}%`;
 
 /**
  * How Vortex's own nodes received the slot's block
@@ -97,6 +100,22 @@ const SlotReception = ({ rows }: { rows: Reception[] }) => {
                 <Badge bg={tone} title={what}>
                   {label}
                 </Badge>
+              </span>
+              {/* Its stake and place in the Turbine tree: why its
+                  timing is what it is. */}
+              <span
+                className="vx-recep-stake text-body-secondary fs-10"
+                title={
+                  r.treeLayer
+                    ? `Its odds in this epoch's Turbine tree: root ${pctOf(r.treeLayer.root)}, layer 1 ${pctOf(r.treeLayer.layer1)}, layer 2 or deeper ${pctOf(r.treeLayer.layer2Plus)}`
+                    : undefined
+                }
+              >
+                {r.staked == null
+                  ? '-'
+                  : r.staked
+                    ? `Staked ${r.stake ? compactSol(r.stake) : ''} · ${pctOf(r.treeLayer?.layer1 ?? null)} layer 1`
+                    : 'Unstaked · layer 2+'}
               </span>
               {/* The timeline: received (first shred to complete) as a
                   bar, replay on to frozen as its tail; the vote a dot, the
