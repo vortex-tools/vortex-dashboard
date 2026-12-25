@@ -162,7 +162,8 @@ const HomeAnnouncements = () => {
       out.push({
         key: `release-${from}`,
         priority: 4,
-        title: ms.map(releaseName).join(' · '),
+        // What to do: "Upgrade to Agave v4.5.2" (Justin, 2026-12-25).
+        title: `Upgrade to ${ms.map(releaseName).join(' · ')}`,
         to: '/client-versions',
         post: post?.url ?? null,
         at: post?.postedAt ?? null,
