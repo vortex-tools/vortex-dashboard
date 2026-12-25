@@ -15,6 +15,7 @@ import SectionCard from 'components/common/SectionCard';
 import StatCard from 'components/common/StatCard';
 import UntrackedState from 'components/common/UntrackedState';
 import { formatLamports } from 'helpers/utils';
+import BuilderCompareCard from 'components/builders/BuilderCompareCard';
 import { builderColor } from 'helpers/builders';
 import { useAppContext } from 'providers/AppProvider';
 import {
@@ -1474,6 +1475,9 @@ const BlockBuildersPage = () => {
     <div className="mb-9">
       {header}
       <div className="d-flex flex-column gap-3" style={staleStyle(stale)}>
+        {/* The page's question first: which builder pays more, over 10
+            epochs (the epoch picked below is one epoch's detail). */}
+        <BuilderCompareCard />
         <Row className="g-3">
           <Col xs={6} xl={3}>
             <StatCard

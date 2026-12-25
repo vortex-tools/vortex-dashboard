@@ -550,6 +550,8 @@ export const SKELETON = {
     [full(328)]
   ],
   blockBuilders: [
+    // Which Builder Pays More? (7 builders).
+    [full(401)],
     { stats: 4 },
     [full(290, 'chart')],
     [
